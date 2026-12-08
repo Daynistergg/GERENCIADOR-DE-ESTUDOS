@@ -255,23 +255,31 @@
     .btn-aviso { background: #f59e0b; color: #0f172a; }
     .btn-perigo { background: var(--des); color: #ffffff; }
 
-    /* Layout com Sidebar Recolhível ao Hover no Desktop */
+    /* Layout Estilo Tutory: ao expandir no hover, empurra o conteúdo sem se sobrepor */
     .layout-grid {
       display: grid;
-      grid-template-columns: 62px 1fr;
+      grid-template-columns: 64px minmax(0, 1fr);
       gap: 18px;
       align-items: start;
-      position: relative;
+      transition: grid-template-columns 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .layout-grid.menu-aberto {
+      grid-template-columns: 268px minmax(0, 1fr);
     }
     .sidebar-slot {
       position: relative;
-      width: 62px;
-      min-height: 200px;
-      z-index: 35;
+      width: 100%;
+      min-width: 0;
+    }
+    .conteudo-main {
+      min-width: 0;
     }
     @media (max-width: 960px) {
-      .layout-grid { grid-template-columns: 1fr; }
-      .sidebar-slot { width: 100%; min-height: auto; z-index: auto; }
+      .layout-grid,
+      .layout-grid.menu-aberto {
+        grid-template-columns: 1fr;
+      }
+      .sidebar-slot { width: 100%; }
     }
     @media (max-width: 860px) { .tut-2col { grid-template-columns: 1fr !important; } }
 
@@ -283,14 +291,14 @@
       box-shadow: var(--sombra);
       position: sticky;
       top: 16px;
-      width: 58px;
+      width: 100%;
       max-height: calc(100vh - 32px);
       overflow-y: auto;
       overflow-x: hidden;
       overscroll-behavior: contain;
       scrollbar-width: thin;
       scrollbar-color: var(--input-borda) transparent;
-      transition: width 0.2s cubic-bezier(0.22, 1, 0.36, 1), padding 0.2s ease, box-shadow 0.2s ease;
+      transition: padding 0.2s ease;
     }
     @media (min-width: 961px) {
       aside.menu-card:not(.expanded) .nav-label,
@@ -307,10 +315,7 @@
         justify-content: center;
       }
       aside.menu-card.expanded {
-        width: 268px;
         padding: 12px;
-        box-shadow: 0 14px 34px rgba(15, 23, 42, 0.18);
-        overflow-y: auto;
       }
     }
     aside.menu-card::-webkit-scrollbar { width: 6px; }
@@ -943,22 +948,22 @@
       </div>
     </header>
 
-    <div class="layout-grid">
+    <div class="layout-grid" id="layoutGrid">
       <div class="sidebar-slot" id="sidebarSlot">
-        <aside class="menu-card" id="menuLateral" title="Passe o mouse para expandir o menu">
-          <button class="nav-item active" data-tab="panorama" data-has-sub="false" title="Visão Geral">
+        <aside class="menu-card" id="menuLateral">
+          <button class="nav-item active" data-tab="panorama" data-has-sub="false">
             <span class="nav-left"><span class="nav-ico">🏠</span><span class="nav-label">Visão Geral</span></span>
           </button>
 
-          <button class="nav-item" data-tab="metas" data-has-sub="false" title="Metas Diárias">
+          <button class="nav-item" data-tab="metas" data-has-sub="false">
             <span class="nav-left"><span class="nav-ico">📅</span><span class="nav-label">Metas Diárias</span></span>
           </button>
 
-          <button class="nav-item" data-tab="resumo" data-has-sub="false" title="Resumo da Semana">
+          <button class="nav-item" data-tab="resumo" data-has-sub="false">
             <span class="nav-left"><span class="nav-ico">🗓️</span><span class="nav-label">Resumo da Semana</span></span>
           </button>
 
-          <button class="nav-item" data-tab="questoes" data-has-sub="true" id="navQuestoes" title="Questões">
+          <button class="nav-item" data-tab="questoes" data-has-sub="true" id="navQuestoes">
             <span class="nav-left"><span class="nav-ico">✔️</span><span class="nav-label">Questões</span></span>
             <span class="seta-menu" id="setaQuestoes">▾</span>
           </button>
@@ -970,7 +975,7 @@
             <button class="subnav-btn" data-sub="simulados">Simulados</button>
           </div>
 
-          <button class="nav-item" data-tab="desempenho" data-has-sub="true" id="navDesempenho" title="Meu Desempenho">
+          <button class="nav-item" data-tab="desempenho" data-has-sub="true" id="navDesempenho">
             <span class="nav-left"><span class="nav-ico">📈</span><span class="nav-label">Meu Desempenho</span></span>
             <span class="seta-menu" id="setaDesempenho">▾</span>
           </button>
@@ -983,7 +988,7 @@
             <button class="subnav-btn" data-sub="resultados">Resultados de Simulados</button>
           </div>
 
-          <button class="nav-item" data-tab="plano" data-has-sub="true" id="navPlano" title="Meu Plano">
+          <button class="nav-item" data-tab="plano" data-has-sub="true" id="navPlano">
             <span class="nav-left"><span class="nav-ico">⚙️</span><span class="nav-label">Meu Plano</span></span>
             <span class="seta-menu" id="setaPlano">▾</span>
           </button>
@@ -1000,7 +1005,7 @@
             <button class="subnav-btn" data-sub="reiniciar">Reiniciar o Plano</button>
           </div>
 
-          <button class="nav-item" data-tab="edital" data-has-sub="true" id="navEdital" title="Edital do Plano">
+          <button class="nav-item" data-tab="edital" data-has-sub="true" id="navEdital">
             <span class="nav-left"><span class="nav-ico">📋</span><span class="nav-label">Edital do Plano</span></span>
             <span class="seta-menu" id="setaEdital">▾</span>
           </button>
@@ -1009,21 +1014,21 @@
             <button class="subnav-btn" data-sub="lista">Edital</button>
           </div>
 
-          <button class="nav-item" data-tab="cadernos" data-has-sub="false" title="Cadernos">
+          <button class="nav-item" data-tab="cadernos" data-has-sub="false">
             <span class="nav-left"><span class="nav-ico">📄</span><span class="nav-label">Cadernos</span></span>
           </button>
 
-          <button class="nav-item" data-tab="referencias" data-has-sub="false" title="Referências">
+          <button class="nav-item" data-tab="referencias" data-has-sub="false">
             <span class="nav-left"><span class="nav-ico">🏛️</span><span class="nav-label">Referências</span></span>
           </button>
 
-          <button class="nav-item" data-tab="metodologia" data-has-sub="false" title="Metodologia">
+          <button class="nav-item" data-tab="metodologia" data-has-sub="false">
             <span class="nav-left"><span class="nav-ico">🧠</span><span class="nav-label">Metodologia</span></span>
           </button>
         </aside>
       </div>
 
-      <main id="conteudo"></main>
+      <main id="conteudo" class="conteudo-main"></main>
     </div>
   </div>
 
@@ -1487,21 +1492,24 @@
       setTimeout(() => t.classList.remove("show"), 3600);
     }
 
-    // Menu lateral: abre ao passar o mouse e fecha ao sair
+    // Menu lateral estilo Tutory: expande a coluna no hover sem sobrepor o conteúdo
     (function configurarMenuHover() {
       const menuEl = $("menuLateral");
-      if (!menuEl) return;
+      const gridEl = $("layoutGrid");
+      if (!menuEl || !gridEl) return;
       let timerHover = null;
 
       menuEl.addEventListener("mouseenter", () => {
         clearTimeout(timerHover);
         menuEl.classList.add("expanded");
+        gridEl.classList.add("menu-aberto");
       });
 
       menuEl.addEventListener("mouseleave", () => {
         clearTimeout(timerHover);
         timerHover = setTimeout(() => {
           menuEl.classList.remove("expanded");
+          gridEl.classList.remove("menu-aberto");
         }, 120);
       });
     })();
