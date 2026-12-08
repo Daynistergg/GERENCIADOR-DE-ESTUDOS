@@ -259,6 +259,7 @@
     @media (max-width: 960px) { .layout-grid { grid-template-columns: 1fr; } }
     @media (max-width: 860px) { .tut-2col { grid-template-columns: 1fr !important; } }
 
+    /* Barra lateral com rolagem própria independente da tela principal */
     aside.menu-card {
       background: var(--card);
       border: 1px solid var(--borda);
@@ -267,8 +268,27 @@
       box-shadow: var(--sombra);
       position: sticky;
       top: 16px;
+      max-height: calc(100vh - 32px);
+      overflow-y: auto;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+      scrollbar-color: var(--input-borda) transparent;
     }
-    @media (max-width: 960px) { aside.menu-card { position: static; } }
+    aside.menu-card::-webkit-scrollbar { width: 6px; }
+    aside.menu-card::-webkit-scrollbar-track { background: transparent; }
+    aside.menu-card::-webkit-scrollbar-thumb {
+      background: var(--input-borda);
+      border-radius: 999px;
+    }
+    aside.menu-card::-webkit-scrollbar-thumb:hover {
+      background: var(--subtexto);
+    }
+    @media (max-width: 960px) {
+      aside.menu-card {
+        position: static;
+        max-height: 340px;
+      }
+    }
 
     .nav-item {
       width: 100%;
@@ -316,6 +336,7 @@
       padding: 6px 9px;
       border-radius: 7px;
       cursor: pointer;
+      transition: background 0.15s ease, color 0.15s ease;
     }
     .subnav-btn:hover { background: var(--fundo); color: var(--texto); }
     .subnav-btn.active { background: var(--primaria-suave); color: var(--primaria); font-weight: 700; }
@@ -697,7 +718,7 @@
           <span class="seta-menu" id="setaQuestoes">▾</span>
         </button>
         <div class="subnav-box" id="subQuestoes">
-          <button class="subnav-btn active" data-sub="analise">Análise de Questões</button>
+          <button class="subnav-btn" data-sub="analise">Análise de Questões</button>
           <button class="subnav-btn" data-sub="lancamentos">Lançamentos de Questões</button>
           <button class="subnav-btn" data-sub="praticar">Praticar Questões</button>
           <button class="subnav-btn" data-sub="erradas">Questões Erradas</button>
@@ -709,7 +730,7 @@
           <span class="seta-menu" id="setaDesempenho">▾</span>
         </button>
         <div class="subnav-box" id="subDesempenho">
-          <button class="subnav-btn active" data-sub="progresso">Progresso do Plano</button>
+          <button class="subnav-btn" data-sub="progresso">Progresso do Plano</button>
           <button class="subnav-btn" data-sub="perfil">Perfil dos Estudos</button>
           <button class="subnav-btn" data-sub="tempos">Tempos de Estudos</button>
           <button class="subnav-btn" data-sub="liquidas">Horas Líquidas (cronômetro)</button>
@@ -722,7 +743,7 @@
           <span class="seta-menu" id="setaPlano">▾</span>
         </button>
         <div class="subnav-box" id="subPlano">
-          <button class="subnav-btn active" data-sub="materias">Editar Matérias</button>
+          <button class="subnav-btn" data-sub="materias">Editar Matérias</button>
           <button class="subnav-btn" data-sub="ciclo">Editar Ciclo de Matérias</button>
           <button class="subnav-btn" data-sub="horarios">Editar Horários</button>
           <button class="subnav-btn" data-sub="atrasos">Replanejar Atrasos</button>
@@ -739,7 +760,7 @@
           <span class="seta-menu" id="setaEdital">▾</span>
         </button>
         <div class="subnav-box" id="subEdital">
-          <button class="subnav-btn active" data-sub="vert">Edital Verticalizado</button>
+          <button class="subnav-btn" data-sub="vert">Edital Verticalizado</button>
           <button class="subnav-btn" data-sub="lista">Edital</button>
         </div>
 
@@ -1606,12 +1627,25 @@
     }
     window.navegarPara = navegarPara;
 
+    const SUB_ATIVA_POR_SECAO = {
+      questoes: () => subQuestoes,
+      desempenho: () => subDesempenho,
+      plano: () => subPlano,
+      edital: () => subEdital
+    };
+
     function sincronizarMenusUI() {
       ["questoes", "desempenho", "plano", "edital"].forEach(chave => {
         const box = $(`sub${chave.charAt(0).toUpperCase() + chave.slice(1)}`);
         const seta = $(`seta${chave.charAt(0).toUpperCase() + chave.slice(1)}`);
         const aberto = !!submenusAbertos[chave];
-        if (box) box.classList.toggle("open", aberto);
+        if (box) {
+          box.classList.toggle("open", aberto);
+          const ativaAtual = SUB_ATIVA_POR_SECAO[chave]();
+          box.querySelectorAll(".subnav-btn").forEach(btn => {
+            btn.classList.toggle("active", abaAtiva === chave && btn.dataset.sub === ativaAtual);
+          });
+        }
         if (seta) seta.style.transform = aberto ? "rotate(180deg)" : "rotate(0deg)";
       });
     }
@@ -1817,7 +1851,6 @@
                 <div style="display:flex;gap:8px;flex-wrap:wrap;">
                   <button class="btn btn-primario btn-sm" onclick="abrirCron('${esc(m.id)}', '${diaISO}', ${Number(m.min || 0)})">⏱️ Cronômetro (${esc(fmtTempoMin(m.min))})</button>
                   <button class="btn btn-ghost btn-sm" onclick="irCadernoMeta('${esc(m.id)}', '${diaISO}')">Caderno</button>
-                  <button class="btn btn-ghost btn-sm" onclick="excluirMeta('${esc(m.id)}', '${diaISO}')">Excluir</button>
                 </div>
                 ${m.dica ? `<div class="dica-box">💬 <strong>Dica:</strong> ${esc(m.dica)}</div>` : ""}
               </div>
@@ -2659,13 +2692,6 @@
     window.apagarMat = matId => { DATA.materias = DATA.materias.filter(m => m.id !== matId); DATA.ciclo = DATA.ciclo.filter(id => id !== matId); sincronizarEstado({ regenerar: true }); render(); };
     window.moverCiclo = (idx, dir) => { const n = idx + dir; if (n < 0 || n >= DATA.ciclo.length) return; const [it] = DATA.ciclo.splice(idx, 1); DATA.ciclo.splice(n, 0, it); sincronizarEstado({ regenerar: true }); render(); };
     window.removerCiclo = idx => { DATA.ciclo.splice(idx, 1); sincronizarEstado({ regenerar: true }); render(); };
-
-    window.excluirMeta = (id, dateISO) => {
-      DATA.agenda[dateISO] = (DATA.agenda[dateISO] || []).filter(x => x.id !== id);
-      if (!DATA.agenda[dateISO].length) delete DATA.agenda[dateISO];
-      salvar();
-      render();
-    };
 
     window.irCadernoMeta = (id, dateISO) => {
       const m = (DATA.agenda[dateISO] || []).find(x => x.id === id);
