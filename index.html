@@ -935,7 +935,7 @@
 
     // Substitua pelos dados do seu projeto Firebase
     const FIREBASE_CONFIG = {
-      apiKey: "AIzaSyDBEdUW6cbsiZd62MAArm_8d4o9i9ncfus",
+      apiKey: "SUA_API_KEY",
       authDomain: "SEU_PROJETO.firebaseapp.com",
       projectId: "SEU_PROJECT_ID",
       storageBucket: "SEU_PROJETO.appspot.com",
@@ -1124,7 +1124,6 @@
         return carregarCacheLocal(user.uid);
       }
 
-      // Se ainda não há documento na nuvem, tenta migrar cache local/legado se existir
       let migrado = carregarCacheLocal(user.uid);
       const temAlgo = (migrado.materias && migrado.materias.length > 0) || Object.keys(migrado.agenda || {}).length > 0;
       if (!temAlgo) {
@@ -1198,6 +1197,11 @@
 
     function setAuthMsg(txt, tipo = "erro") {
       const el = $("authMsg");
+      if (!txt) {
+        el.textContent = "";
+        el.className = "auth-msg";
+        return;
+      }
       el.textContent = txt;
       el.className = `auth-msg ${tipo}`;
     }
@@ -1209,7 +1213,7 @@
       $("campoAuthNome").style.display = modoAuth === "cadastro" ? "block" : "none";
       $("btnAuthSubmit").textContent = modoAuth === "login" ? "Entrar" : "Criar conta";
       $("authSenha").autocomplete = modoAuth === "login" ? "current-password" : "new-password";
-      $("authMsg").className = "auth-msg";
+      setAuthMsg("");
     }
 
     $("tabAuthLogin").addEventListener("click", () => alternarModoAuth("login"));
@@ -1221,7 +1225,7 @@
       const senha = $("authSenha").value;
       const nome = $("authNome").value.trim();
       $("btnAuthSubmit").disabled = true;
-      $("authMsg").className = "auth-msg";
+      setAuthMsg("");
 
       try {
         if (modoAuth === "login") {
@@ -1280,6 +1284,9 @@
         $("authTela").style.display = "flex";
         return;
       }
+      $("authSenha").value = "";
+      $("authNome").value = "";
+      setAuthMsg("");
       $("authTela").style.display = "none";
       $("appContainer").style.display = "block";
       DATA = await carregarDadosUsuario(user);
@@ -1827,117 +1834,52 @@
 
     // ================= RESUMO DA SEMANA =================
     function renderResumoSemana(box) {
-  const offset = Number(DATA.semanaOffset || 0);
-  const datas = datasDaSemanaISO(offset);
-  const inicioSemanaISO = datas[0];
-  const tituloSemana = offset === 0 ? "semana atual" : offset < 0 ? "semana anterior" : "próxima semana";
-  const temAlgumItemNaSemana = datas.some(dt => (DATA.agenda[dt] || []).length > 0);
-  const maxItens = Math.max(4, ...datas.map(dt => (DATA.agenda[dt] || []).length));
+      const offset = Number(DATA.semanaOffset || 0);
+      const datas = datasDaSemanaISO(offset);
+      const inicioSemanaISO = datas[0];
+      const tituloSemana = offset === 0 ? "semana atual" : offset < 0 ? "semana anterior" : "próxima semana";
+      const temAlgumItemNaSemana = datas.some(dt => (DATA.agenda[dt] || []).length > 0);
+      const maxItens = Math.max(4, ...datas.map(dt => (DATA.agenda[dt] || []).length));
 
-  const barraNavegacao = offset === 0
-    ? `
-      <div class="semana-nav-bar">
-        <button type="button" class="btn-semana-nav" id="btnSemanaAnt">‹ semana anterior</button>
-        <button type="button" class="btn-semana-nav" id="btnSemanaProx">próxima semana ›</button>
-      </div>
-    `
-    : offset > 0
-      ? `
-        <div class="semana-nav-bar">
-          <button type="button" class="btn-semana-nav" id="btnSemanaHoje">‹ semana atual</button>
-        </div>
-      `
-      : `
-        <div class="semana-nav-bar">
-          <button type="button" class="btn-semana-nav" id="btnSemanaHoje">semana atual ›</button>
-        </div>
-      `;
+      const barraNavegacao = offset === 0
+        ? `
+          <div class="semana-nav-bar">
+            <button type="button" class="btn-semana-nav" id="btnSemanaAnt">‹ semana anterior</button>
+            <button type="button" class="btn-semana-nav" id="btnSemanaProx">próxima semana ›</button>
+          </div>
+        `
+        : offset > 0
+          ? `
+            <div class="semana-nav-bar">
+              <button type="button" class="btn-semana-nav" id="btnSemanaHoje">‹ semana atual</button>
+            </div>
+          `
+          : `
+            <div class="semana-nav-bar">
+              <button type="button" class="btn-semana-nav" id="btnSemanaHoje">semana atual ›</button>
+            </div>
+          `;
 
-  box.innerHTML = `
-    <div class="semana-header-card">
-      <h2 style="margin:0 0 4px;">📅 Veja sua programação: ${esc(tituloSemana)}</h2>
-      <p class="sub-nota" style="margin:0 0 14px;">Confira abaixo a legenda para as atividades</p>
+      box.innerHTML = `
+        <div class="semana-header-card">
+          <h2 style="margin:0 0 4px;">📅 Veja sua programação: ${esc(tituloSemana)}</h2>
+          <p class="sub-nota" style="margin:0 0 14px;">Confira abaixo a legenda para as atividades</p>
 
-      <div class="legenda-semana">
-        <span class="leg-item"><i class="leg-dot" style="background:var(--c-estudo)"></i>Estudo</span>
-        <span class="leg-item"><i class="leg-dot" style="background:var(--c-revisao)"></i>Revisão</span>
-        <span class="leg-item"><i class="leg-dot" style="background:var(--c-cumprido)"></i>Cumprido</span>
-        <span class="leg-item"><i class="leg-dot" style="background:var(--c-resumo)"></i>Resumo</span>
-        <span class="leg-item"><i class="leg-dot" style="background:var(--c-exercicio)"></i>Exercício</span>
-        <span class="leg-item"><i class="leg-dot" style="background:var(--c-atrasado)"></i>Atrasado</span>
-      </div>
+          <div class="legenda-semana">
+            <span class="leg-item"><i class="leg-dot" style="background:var(--c-estudo)"></i>Estudo</span>
+            <span class="leg-item"><i class="leg-dot" style="background:var(--c-revisao)"></i>Revisão</span>
+            <span class="leg-item"><i class="leg-dot" style="background:var(--c-cumprido)"></i>Cumprido</span>
+            <span class="leg-item"><i class="leg-dot" style="background:var(--c-resumo)"></i>Resumo</span>
+            <span class="leg-item"><i class="leg-dot" style="background:var(--c-exercicio)"></i>Exercício</span>
+            <span class="leg-item"><i class="leg-dot" style="background:var(--c-atrasado)"></i>Atrasado</span>
+          </div>
 
-      ${barraNavegacao}
+          ${barraNavegacao}
 
-      <div class="aviso-box" style="margin-bottom:0;">
-        <strong>Você sabia?</strong> Você pode arrastar as metas da semana para trocá-las de lugar.
-        <button type="button" class="btn btn-ghost btn-sm" style="margin-left:6px;" id="btnDestacarEditaveis">${destacarEditaveisSemana ? "Ocultar metas alteráveis" : "clique aqui para mostrar as metas que podem ser alteradas"}</button>
-      </div>
-    </div>
-
-    ${!temAlgumItemNaSemana && offset < 0 ? `
-      <div class="aviso-alerta">Oops! Você não possui cronograma para este período - ${esc(inicioSemanaISO)}</div>
-    ` : `
-      <div class="semana-scroll">
-        <div class="semana-grid">
-          ${datas.map((dtISO, dIdx) => {
-            const itens = DATA.agenda[dtISO] || [];
-            const vazios = Math.max(0, maxItens - itens.length);
-            return `
-              <div class="dia-col" ondragover="event.preventDefault()" ondrop="soltarBloco('${dtISO}')">
-                <div class="dia-head" ${dtISO === hojeISO() ? 'style="outline:2px solid var(--primaria);outline-offset:2px;"' : ""}>
-                  <span class="dia-nome">${esc(NOMES_DIAS[dIdx])}</span>
-                  <span class="dia-data">${esc(isoParaBR(dtISO))}</span>
-                </div>
-                ${itens.map((it, iIdx) => {
-                  const st = statusEfetivo(it, dtISO);
-                  const editavel = !it.feito && dtISO >= hojeISO();
-                  return `
-                    <div class="bloco-aula st-${esc(st)} ${destacarEditaveisSemana && editavel ? "editavel-destaque" : ""}" draggable="${editavel ? "true" : "false"}" onclick="clicarConcluirMeta('${esc(it.id)}', '${dtISO}')" title="Clique para concluir ou abrir opções" ondragstart="pegarBloco('${dtISO}', ${iIdx})">
-                      <div>
-                        <strong>${esc(it.disc)}</strong>
-                        <span class="bloco-ass">${esc(it.ass)}</span>
-                        <span class="bloco-tipo">${esc(st === "Exercicio" ? "Exercício" : st === "Revisao" ? "Revisão" : st)}</span>
-                      </div>
-                      <span class="pill-mins">${Number(it.min || 0)} mins</span>
-                    </div>
-                  `;
-                }).join("")}
-                ${Array.from({ length: vazios }, () => `<div class="slot-vazio"></div>`).join("")}
-              </div>
-            `;
-          }).join("")}
-        </div>
-      </div>
-    `}
-  `;
-
-  if ($("btnSemanaAnt")) {
-    $("btnSemanaAnt").addEventListener("click", () => {
-      DATA.semanaOffset = -1;
-      salvar();
-      render();
-    });
-  }
-  if ($("btnSemanaProx")) {
-    $("btnSemanaProx").addEventListener("click", () => {
-      DATA.semanaOffset = 1;
-      salvar();
-      render();
-    });
-  }
-  if ($("btnSemanaHoje")) {
-    $("btnSemanaHoje").addEventListener("click", () => {
-      DATA.semanaOffset = 0;
-      salvar();
-      render();
-    });
-  }
-  $("btnDestacarEditaveis").addEventListener("click", () => {
-    destacarEditaveisSemana = !destacarEditaveisSemana;
-    render();
-  });
-}          </div>
+          <div class="aviso-box" style="margin-bottom:0;">
+            <strong>Você sabia?</strong> Você pode arrastar as metas da semana para trocá-las de lugar.
+            <button type="button" class="btn btn-ghost btn-sm" style="margin-left:6px;" id="btnDestacarEditaveis">${destacarEditaveisSemana ? "Ocultar metas alteráveis" : "clique aqui para mostrar as metas que podem ser alteradas"}</button>
+          </div>
         </div>
 
         ${!temAlgumItemNaSemana && offset < 0 ? `
@@ -1976,10 +1918,32 @@
           </div>
         `}
       `;
-      $("btnSemanaAnt").addEventListener("click", () => { DATA.semanaOffset = (DATA.semanaOffset || 0) - 1; salvar(); render(); });
-      if ($("btnSemanaHoje")) $("btnSemanaHoje").addEventListener("click", () => { DATA.semanaOffset = 0; salvar(); render(); });
-      $("btnSemanaProx").addEventListener("click", () => { DATA.semanaOffset = (DATA.semanaOffset || 0) + 1; salvar(); render(); });
-      $("btnDestacarEditaveis").addEventListener("click", () => { destacarEditaveisSemana = !destacarEditaveisSemana; render(); });
+
+      if ($("btnSemanaAnt")) {
+        $("btnSemanaAnt").addEventListener("click", () => {
+          DATA.semanaOffset = -1;
+          salvar();
+          render();
+        });
+      }
+      if ($("btnSemanaProx")) {
+        $("btnSemanaProx").addEventListener("click", () => {
+          DATA.semanaOffset = 1;
+          salvar();
+          render();
+        });
+      }
+      if ($("btnSemanaHoje")) {
+        $("btnSemanaHoje").addEventListener("click", () => {
+          DATA.semanaOffset = 0;
+          salvar();
+          render();
+        });
+      }
+      $("btnDestacarEditaveis").addEventListener("click", () => {
+        destacarEditaveisSemana = !destacarEditaveisSemana;
+        render();
+      });
     }
 
     // ================= QUESTÕES =================
