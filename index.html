@@ -259,7 +259,6 @@
     @media (max-width: 960px) { .layout-grid { grid-template-columns: 1fr; } }
     @media (max-width: 860px) { .tut-2col { grid-template-columns: 1fr !important; } }
 
-    /* Barra lateral com rolagem própria independente da tela principal */
     aside.menu-card {
       background: var(--card);
       border: 1px solid var(--borda);
@@ -557,6 +556,97 @@
       cursor: pointer; padding: 0; font-size: 0.72rem; line-height: 1;
     }
     .assunto-tag button:hover { color: var(--des); }
+
+    /* Painel Personalizar Disciplina (estilo Tutory) */
+    .pers-section-box {
+      background: var(--fundo);
+      border: 1px solid var(--borda);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 14px;
+    }
+    .pers-section-title {
+      font-size: 0.84rem;
+      font-weight: 700;
+      margin: 0 0 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .pers-etapas-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+      margin-top: 8px;
+    }
+    .pers-check-lbl {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      cursor: pointer;
+      user-select: none;
+    }
+    .pers-check-lbl input[type="checkbox"],
+    .pers-check-lbl input[type="radio"] {
+      width: auto;
+      margin: 0;
+      cursor: pointer;
+    }
+    .pers-assuntos-lista {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .pers-assunto-item {
+      background: var(--card);
+      border: 1px solid var(--borda);
+      border-radius: 10px;
+      padding: 10px 12px;
+      transition: border-color 0.15s;
+    }
+    .pers-assunto-item.desativado {
+      opacity: 0.55;
+    }
+    .pers-assunto-topo {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .pers-assunto-esq {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex: 1;
+      min-width: 220px;
+    }
+    .pers-drag-handle {
+      cursor: grab;
+      color: var(--subtexto);
+      font-size: 0.92rem;
+      user-select: none;
+      padding: 0 2px;
+    }
+    .pers-assunto-nome {
+      font-size: 0.82rem;
+      font-weight: 600;
+    }
+    .pers-assunto-acoes {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .pers-assunto-etapas {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-top: 8px;
+      padding-left: 24px;
+    }
 
     .ciclo-lista { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; }
     .ciclo-item {
@@ -1106,6 +1196,16 @@
     const ehReformaTributaria = (mat, a) => /(reforma\s*tribut|lc\s*n?º?\s*227|227\/2026)/i.test(`${(mat && mat.nome) || ""} ${(a && a.nome) || ""}`);
     const revDias = (mat, a) => ehReformaTributaria(mat, a) ? [2, 7, 15] : [7];
 
+    function etapasDeAssunto(mat, ass) {
+      if (ass && Array.isArray(ass.etapas) && ass.etapas.length) return ass.etapas;
+      const mods = String((mat && mat.modalidades) || "estudo, revisão, exercício").toLowerCase();
+      const lista = ["Estudo"];
+      if (mods.includes("resum")) lista.push("Resumo");
+      if (mods.includes("revis")) lista.push("Revisao");
+      if (mods.includes("exerc")) lista.push("Exercicio");
+      return lista;
+    }
+
     function normalizarObjetoDados(p) {
       const base = {
         ...clonar(VAZIO),
@@ -1113,6 +1213,15 @@
         perfil: { ...clonar(VAZIO.perfil), ...((p && p.perfil) || {}) },
         agenda: { ...((p && p.agenda) || {}) }
       };
+      base.materias = (base.materias || []).map(m => ({
+        ...m,
+        velocidade: velDe(m.velocidade),
+        assuntos: (m.assuntos || []).map(a => ({
+          ...a,
+          ativo: a.ativo !== false,
+          etapas: etapasDeAssunto(m, a)
+        }))
+      }));
       if (!base.diaSelecionadoISO) base.diaSelecionadoISO = hojeISO();
       return base;
     }
@@ -1193,6 +1302,8 @@
     let subDesempenho = "progresso";
     let subPlano = "materias";
     let subEdital = "vert";
+    let materiaPersonalizandoId = null;
+    let assuntoArrastadoIdx = null;
     let destacarEditaveisSemana = false;
     let mostrarRelatoriosRapidos = false;
     let mostrarConfigRapida = false;
@@ -1400,10 +1511,11 @@
       const dueMap = {}; let elig = [];
       const pushDue = t => { if (t.notBefore <= d) elig.push(t); else (dueMap[t.notBefore] = dueMap[t.notBefore] || []).push(t); };
       const etapas = (mat, a) => {
-        const mods = (mat.modalidades || "estudo, revisão, exercício").toLowerCase(), r = [];
-        if (mods.includes("exerc")) r.push({ status: "Exercicio", k: "Exercicio|0", off: 0 }, { status: "Exercicio", k: "Exercicio|30", off: 30 });
-        if (mods.includes("resum")) r.push({ status: "Resumo", k: "Resumo|0", off: 1 });
-        if (mods.includes("revis")) revDias(mat, a).forEach(n => r.push({ status: "Revisao", k: `Revisao|${n}`, off: n }));
+        const ativasEtapas = etapasDeAssunto(mat, a);
+        const r = [];
+        if (ativasEtapas.includes("Exercicio")) r.push({ status: "Exercicio", k: "Exercicio|0", off: 0 }, { status: "Exercicio", k: "Exercicio|30", off: 30 });
+        if (ativasEtapas.includes("Resumo")) r.push({ status: "Resumo", k: "Resumo|0", off: 1 });
+        if (ativasEtapas.includes("Revisao")) revDias(mat, a).forEach(n => r.push({ status: "Revisao", k: `Revisao|${n}`, off: n }));
         return r;
       };
       const agendarFollow = (mat, a, base) => etapas(mat, a).forEach(e => {
@@ -1414,13 +1526,17 @@
       const fila = {};
       ordem.forEach(mat => {
         const vel = VEL[velDe(mat.velocidade)], lista = [];
-        (mat.assuntos || []).forEach(a => {
+        (mat.assuntos || []).filter(a => a.ativo !== false).forEach(a => {
           const est = itens.filter(x => x.matId === mat.id && x.assId === a.id && x.status === "Estudo");
           const feitoMin = est.filter(x => x.feito).reduce((s, x) => s + Number(x.min || 0), 0);
           const keptMin = est.filter(x => !x.feito).reduce((s, x) => s + Number(x.min || 0), 0);
-          const rem = a.estudado ? 0 : Math.max(0, totalAssunto(mat, a) - feitoMin - keptMin);
+          const temEstudo = etapasDeAssunto(mat, a).includes("Estudo");
+          const rem = (!temEstudo || a.estudado) ? 0 : Math.max(0, totalAssunto(mat, a) - feitoMin - keptMin);
           if (rem > 0) lista.push({ a, min: rem, bloco: vel.bloco });
-          else { const base = a.concluidoEm || est.map(x => x.date).sort().pop(); if (base) agendarFollow(mat, a, base); }
+          else {
+            const base = a.concluidoEm || est.map(x => x.date).sort().pop() || aPartirISO;
+            agendarFollow(mat, a, base);
+          }
         });
         if (!(mat.assuntos || []).length) lista.push({ a: null, min: vel.bloco, bloco: vel.bloco });
         fila[mat.id] = lista;
@@ -1591,6 +1707,7 @@
       if (confirm("Apagar todos os dados desta conta e deixar o painel em branco?")) {
         DATA = clonar(VAZIO);
         DATA.diaSelecionadoISO = hojeISO();
+        materiaPersonalizandoId = null;
         if (usuarioAtual) salvarCacheLocal(usuarioAtual.uid, DATA);
         salvar();
         render();
@@ -1617,6 +1734,7 @@
 
     function navegarPara(tab, sub = null) {
       abaAtiva = tab;
+      if (tab !== "plano" || sub !== "materias") materiaPersonalizandoId = null;
       if (tab === "metas") DATA.diaSelecionadoISO = hojeISO();
       if (tab === "questoes" && sub) { subQuestoes = sub; submenusAbertos.questoes = true; }
       if (tab === "desempenho" && sub) { subDesempenho = sub; submenusAbertos.desempenho = true; }
@@ -1653,6 +1771,7 @@
     document.querySelectorAll(".nav-item").forEach(btn => {
       btn.addEventListener("click", () => {
         const tab = btn.dataset.tab;
+        if (tab !== "plano") materiaPersonalizandoId = null;
         if (btn.dataset.hasSub === "true") {
           submenusAbertos[tab] = abaAtiva === tab ? !submenusAbertos[tab] : true;
         }
@@ -2146,9 +2265,170 @@
       }
     }
 
+    // ================= PERSONALIZAR DISCIPLINA (ESTILO TUTORY) =================
+    function renderPersonalizarDisciplina(box, mat) {
+      const velAtual = velDe(mat.velocidade);
+      const assuntos = mat.assuntos || [];
+      const todasComEstudo = assuntos.length > 0 && assuntos.every(a => etapasDeAssunto(mat, a).includes("Estudo"));
+      const todasComResumo = assuntos.length > 0 && assuntos.every(a => etapasDeAssunto(mat, a).includes("Resumo"));
+      const todasComRevisao = assuntos.length > 0 && assuntos.every(a => etapasDeAssunto(mat, a).includes("Revisao"));
+      const todasComExercicio = assuntos.length > 0 && assuntos.every(a => etapasDeAssunto(mat, a).includes("Exercicio"));
+
+      box.innerHTML = `
+        <div class="card">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
+            <div>
+              <span class="badge-tag">Personalizar Disciplina</span>
+              <h2 style="margin:0;"><span>Personalizar estudos de ${esc(mat.nome)}</span></h2>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" id="btnVoltarMaterias">← Voltar para Disciplinas</button>
+          </div>
+
+          <div class="aviso-box">
+            <strong>Editar Plano:</strong> Aqui você pode controlar o funcionamento da disciplina, a ordem dos assuntos e as modalidades de estudo de cada tópico.
+          </div>
+
+          <div class="pers-section-box">
+            <div class="pers-section-title">⚡ Velocidade de Estudo</div>
+            <select id="persVelSelect" style="max-width:340px;">
+              <option value="Expresso" ${velAtual === "Expresso" ? "selected" : ""}>Expresso (60 min por assunto)</option>
+              <option value="Normal" ${velAtual === "Normal" ? "selected" : ""}>Normal (120 min por assunto)</option>
+              <option value="Com calma" ${velAtual === "Com calma" ? "selected" : ""}>Com calma (180 min por assunto)</option>
+            </select>
+          </div>
+
+          <div class="pers-section-box">
+            <div class="pers-section-title">☑️ Etapas de Estudo (aplicar em todos os assuntos da disciplina)</div>
+            <div class="pers-etapas-row">
+              <label class="pers-check-lbl"><input type="checkbox" id="persEtapaEstudo" ${todasComEstudo ? "checked" : ""} /> Estudo</label>
+              <label class="pers-check-lbl"><input type="checkbox" id="persEtapaResumo" ${todasComResumo ? "checked" : ""} /> Resumo</label>
+              <label class="pers-check-lbl"><input type="checkbox" id="persEtapaRevisao" ${todasComRevisao ? "checked" : ""} /> Revisão</label>
+              <label class="pers-check-lbl"><input type="checkbox" id="persEtapaExercicio" ${todasComExercicio ? "checked" : ""} /> Exercício</label>
+            </div>
+          </div>
+
+          <div class="pers-section-box">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;">
+              <div class="pers-section-title" style="margin:0;">☰ Assuntos (${assuntos.length})</div>
+              <span class="sub-nota">Arraste ou use ↑ / ↓ para reordenar · Marque/desmarque cada assunto e suas etapas</span>
+            </div>
+
+            <div class="pers-assuntos-lista" id="persAssuntosLista">
+              ${assuntos.length ? assuntos.map((a, idx) => {
+                const et = etapasDeAssunto(mat, a);
+                const ativo = a.ativo !== false;
+                return `
+                  <div class="pers-assunto-item ${ativo ? "" : "desativado"}" draggable="true" ondragstart="pegarAssuntoPers(${idx})" ondragover="event.preventDefault()" ondrop="soltarAssuntoPers('${esc(mat.id)}', ${idx})">
+                    <div class="pers-assunto-topo">
+                      <div class="pers-assunto-esq">
+                        <span class="pers-drag-handle" title="Arrastar para reordenar">⠿</span>
+                        <input type="checkbox" id="persAssAtivo_${esc(a.id)}" ${ativo ? "checked" : ""} style="width:auto;margin:0;cursor:pointer;" onchange="toggleAssuntoAtivoPers('${esc(mat.id)}','${esc(a.id)}', this.checked)" />
+                        <span class="pers-assunto-nome" style="${a.estudado ? "text-decoration:line-through;opacity:0.75;" : ""}">${a.estudado ? "✓ " : ""}${esc(a.nome)}</span>
+                      </div>
+                      <div class="pers-assunto-acoes">
+                        <button type="button" class="btn btn-ghost btn-sm" onclick="moverAssuntoPers('${esc(mat.id)}', ${idx}, -1)" title="Subir">↑</button>
+                        <button type="button" class="btn btn-ghost btn-sm" onclick="moverAssuntoPers('${esc(mat.id)}', ${idx}, 1)" title="Descer">↓</button>
+                        <button type="button" class="btn btn-ghost btn-sm" onclick="removerAssuntoPers('${esc(mat.id)}', '${esc(a.id)}')" title="Excluir assunto">✕</button>
+                      </div>
+                    </div>
+                    <div class="pers-assunto-etapas">
+                      <label class="pers-check-lbl"><input type="checkbox" data-ass-etapa="${esc(a.id)}" data-et="Estudo" ${et.includes("Estudo") ? "checked" : ""} /> Estudo</label>
+                      <label class="pers-check-lbl"><input type="checkbox" data-ass-etapa="${esc(a.id)}" data-et="Resumo" ${et.includes("Resumo") ? "checked" : ""} /> Resumo</label>
+                      <label class="pers-check-lbl"><input type="checkbox" data-ass-etapa="${esc(a.id)}" data-et="Revisao" ${et.includes("Revisao") ? "checked" : ""} /> Revisão</label>
+                      <label class="pers-check-lbl"><input type="checkbox" data-ass-etapa="${esc(a.id)}" data-et="Exercicio" ${et.includes("Exercicio") ? "checked" : ""} /> Exercício</label>
+                    </div>
+                  </div>
+                `;
+              }).join("") : `<p class="sub-nota" style="margin:8px 0 0;">Nenhum assunto cadastrado nesta disciplina ainda.</p>`}
+            </div>
+          </div>
+
+          <div class="pers-section-box">
+            <div class="pers-section-title">📈 Progresso</div>
+            <div class="pers-etapas-row">
+              <label class="pers-check-lbl"><input type="radio" name="persProgModo" value="continuar" checked /> Continuar de onde parei</label>
+              <label class="pers-check-lbl"><input type="radio" name="persProgModo" value="reiniciar" /> Reiniciar estudos da matéria (começar do zero)</label>
+            </div>
+          </div>
+
+          <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:flex-end;">
+            <button type="button" class="btn btn-ghost" id="btnCancelarPers">Cancelar</button>
+            <button type="button" class="btn btn-primario" id="btnProntoPers">Pronto 👍</button>
+          </div>
+        </div>
+      `;
+
+      const fecharPers = () => {
+        materiaPersonalizandoId = null;
+        render();
+      };
+      $("btnVoltarMaterias").addEventListener("click", fecharPers);
+      $("btnCancelarPers").addEventListener("click", fecharPers);
+
+      const aplicarEtapaGeral = (etapaNome, marcada) => {
+        document.querySelectorAll(`input[data-ass-etapa][data-et="${etapaNome}"]`).forEach(chk => {
+          chk.checked = marcada;
+        });
+      };
+      $("persEtapaEstudo").addEventListener("change", e => aplicarEtapaGeral("Estudo", e.target.checked));
+      $("persEtapaResumo").addEventListener("change", e => aplicarEtapaGeral("Resumo", e.target.checked));
+      $("persEtapaRevisao").addEventListener("change", e => aplicarEtapaGeral("Revisao", e.target.checked));
+      $("persEtapaExercicio").addEventListener("change", e => aplicarEtapaGeral("Exercicio", e.target.checked));
+
+      $("btnProntoPers").addEventListener("click", () => {
+        mat.velocidade = $("persVelSelect").value;
+        const modoProg = document.querySelector('input[name="persProgModo"]:checked')?.value || "continuar";
+
+        const etapasSelecionadasSet = new Set();
+        (mat.assuntos || []).forEach(a => {
+          const checks = [...document.querySelectorAll(`input[data-ass-etapa="${a.id}"]`)];
+          const escolhidas = checks.filter(c => c.checked).map(c => c.dataset.et);
+          a.etapas = escolhidas;
+          escolhidas.forEach(x => etapasSelecionadasSet.add(x));
+
+          const ativoBox = $(`persAssAtivo_${a.id}`);
+          if (ativoBox) a.ativo = ativoBox.checked;
+
+          if (modoProg === "reiniciar") {
+            a.estudado = false;
+            a.tempoExtraMin = 0;
+            delete a.concluidoEm;
+          }
+        });
+
+        const nomesMods = [];
+        if (etapasSelecionadasSet.has("Estudo")) nomesMods.push("estudo");
+        if (etapasSelecionadasSet.has("Resumo")) nomesMods.push("resumo");
+        if (etapasSelecionadasSet.has("Revisao")) nomesMods.push("revisão");
+        if (etapasSelecionadasSet.has("Exercicio")) nomesMods.push("exercício");
+        if (nomesMods.length) mat.modalidades = nomesMods.join(", ");
+
+        if (modoProg === "reiniciar") {
+          Object.keys(DATA.agenda).forEach(dt => {
+            DATA.agenda[dt] = (DATA.agenda[dt] || []).filter(x => x.matId !== mat.id);
+            if (!DATA.agenda[dt].length) delete DATA.agenda[dt];
+          });
+        }
+
+        materiaPersonalizandoId = null;
+        sincronizarEstado({ regenerar: true });
+        render();
+        mostrarToast(`Disciplina "${mat.nome}" personalizada e agenda atualizada!`);
+      });
+    }
+
     // ================= MEU PLANO =================
     function renderMeuPlano(box) {
       if (subPlano === "materias") {
+        if (materiaPersonalizandoId) {
+          const matAlvo = DATA.materias.find(m => m.id === materiaPersonalizandoId);
+          if (matAlvo) {
+            renderPersonalizarDisciplina(box, matAlvo);
+            return;
+          }
+          materiaPersonalizandoId = null;
+        }
+
         box.innerHTML = `
           <div class="card">
             <h2><span>Editar Matérias</span></h2>
@@ -2187,18 +2467,19 @@
                   <div>
                     <div class="badges-linha">
                       <span class="chip ${m.ativa !== false ? "chip-ok" : ""}">${m.ativa !== false ? "Ativa" : "Removida"}</span>
-                      <span class="chip">Velocidade: ${esc(m.velocidade || "Normal")}</span>
+                      <span class="chip">Velocidade: ${esc(velDe(m.velocidade))}</span>
                       <span class="chip">Assuntos: ${(m.assuntos || []).length}</span>
                     </div>
                     <h3 style="margin:0 0 4px;">${esc(m.nome)}</h3>
                     <p class="sub-nota" style="margin:0;">Modalidades: ${esc(m.modalidades || "estudo, revisão, exercício")}</p>
                     <div class="assuntos-preview">
-                      ${(m.assuntos || []).map(a => `<span class="assunto-tag">${a.estudado ? "✓" : "•"} ${esc(a.nome)}<button type="button" onclick="removerAssunto('${esc(m.id)}','${esc(a.id)}')" title="Remover assunto">✕</button></span>`).join("")}
+                      ${(m.assuntos || []).map(a => `<span class="assunto-tag">${a.estudado ? "✓" : (a.ativo === false ? "○" : "•")} ${esc(a.nome)}<button type="button" onclick="removerAssunto('${esc(m.id)}','${esc(a.id)}')" title="Remover assunto">✕</button></span>`).join("")}
                     </div>
                   </div>
                   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
                     <input type="text" id="assInput_${esc(m.id)}" placeholder="Novo assunto..." style="flex:1;min-width:140px;" />
                     <button class="btn btn-primario btn-sm" onclick="addAssuntoMat('${esc(m.id)}')">+ Assunto</button>
+                    <button class="btn btn-primario btn-sm" onclick="abrirPersonalizarMat('${esc(m.id)}')">Personalizar</button>
                     <button class="btn btn-ghost btn-sm" onclick="toggleAtivaMat('${esc(m.id)}')">${m.ativa !== false ? "Remover" : "Incluir"}</button>
                     <button class="btn btn-ghost btn-sm" onclick="apagarMat('${esc(m.id)}')">✕</button>
                   </div>
@@ -2214,7 +2495,7 @@
           mat.assuntos = mat.assuntos || [];
           $("loteTxt").value.split("\n").map(s => s.trim()).filter(Boolean).forEach((linha, i) => {
             const p = parseAssLinha(linha);
-            mat.assuntos.push({ id: "ass_" + Date.now() + "_" + i, nome: p.nome, estudado: false, ...(p.tempoMin ? { tempoMin: p.tempoMin } : {}) });
+            mat.assuntos.push({ id: "ass_" + Date.now() + "_" + i, nome: p.nome, estudado: false, ativo: true, etapas: etapasDeAssunto(mat, {}), ...(p.tempoMin ? { tempoMin: p.tempoMin } : {}) });
           });
           sincronizarEstado({ regenerar: true });
           render();
@@ -2676,6 +2957,39 @@
     window.reverMat = id => { ((DATA.materias.find(m => m.id === id) || {}).assuntos || []).forEach(a => { a.estudado = false; a.tempoExtraMin = 0; }); sincronizarEstado({ regenerar: true }); render(); };
     window.removerAviso = i => { DATA.avisos.splice(i, 1); salvar(); render(); };
     window.gerarAutomaticoAgora = () => { sincronizarEstado({ regenerar: true }); render(); };
+    window.abrirPersonalizarMat = matId => { materiaPersonalizandoId = matId; abaAtiva = "plano"; subPlano = "materias"; submenusAbertos.plano = true; render(); };
+    window.toggleAssuntoAtivoPers = (matId, assId, checked) => {
+      const ass = DATA.materias.find(m => m.id === matId)?.assuntos?.find(a => a.id === assId);
+      if (ass) { ass.ativo = checked; salvar(); render(); }
+    };
+    window.moverAssuntoPers = (matId, idx, dir) => {
+      const mat = DATA.materias.find(m => m.id === matId);
+      if (!mat || !Array.isArray(mat.assuntos)) return;
+      const n = idx + dir;
+      if (n < 0 || n >= mat.assuntos.length) return;
+      const [item] = mat.assuntos.splice(idx, 1);
+      mat.assuntos.splice(n, 0, item);
+      salvar();
+      render();
+    };
+    window.removerAssuntoPers = (matId, assId) => {
+      const mat = DATA.materias.find(m => m.id === matId);
+      if (!mat) return;
+      mat.assuntos = (mat.assuntos || []).filter(a => a.id !== assId);
+      salvar();
+      render();
+    };
+    window.pegarAssuntoPers = idx => { assuntoArrastadoIdx = idx; };
+    window.soltarAssuntoPers = (matId, destIdx) => {
+      if (assuntoArrastadoIdx === null || assuntoArrastadoIdx === destIdx) return;
+      const mat = DATA.materias.find(m => m.id === matId);
+      if (!mat || !Array.isArray(mat.assuntos)) return;
+      const [item] = mat.assuntos.splice(assuntoArrastadoIdx, 1);
+      mat.assuntos.splice(destIdx, 0, item);
+      assuntoArrastadoIdx = null;
+      salvar();
+      render();
+    };
     window.addAssuntoMat = matId => {
       const inp = $(`assInput_${matId}`);
       if (!inp || !inp.value.trim()) return;
@@ -2683,13 +2997,13 @@
       if (!mat) return;
       mat.assuntos = mat.assuntos || [];
       const p = parseAssLinha(inp.value);
-      mat.assuntos.push({ id: "ass_" + Date.now(), nome: p.nome, ...(p.tempoMin ? { tempoMin: p.tempoMin } : {}), estudado: false });
+      mat.assuntos.push({ id: "ass_" + Date.now(), nome: p.nome, ...(p.tempoMin ? { tempoMin: p.tempoMin } : {}), estudado: false, ativo: true, etapas: etapasDeAssunto(mat, {}) });
       sincronizarEstado({ regenerar: true });
       render();
     };
     window.removerAssunto = (matId, assId) => { const mat = DATA.materias.find(m => m.id === matId); if (!mat) return; mat.assuntos = (mat.assuntos || []).filter(a => a.id !== assId); sincronizarEstado({ regenerar: true }); render(); };
     window.toggleAtivaMat = matId => { const mat = DATA.materias.find(m => m.id === matId); if (!mat) return; mat.ativa = mat.ativa === false ? true : false; sincronizarEstado({ regenerar: true }); render(); };
-    window.apagarMat = matId => { DATA.materias = DATA.materias.filter(m => m.id !== matId); DATA.ciclo = DATA.ciclo.filter(id => id !== matId); sincronizarEstado({ regenerar: true }); render(); };
+    window.apagarMat = matId => { if (materiaPersonalizandoId === matId) materiaPersonalizandoId = null; DATA.materias = DATA.materias.filter(m => m.id !== matId); DATA.ciclo = DATA.ciclo.filter(id => id !== matId); sincronizarEstado({ regenerar: true }); render(); };
     window.moverCiclo = (idx, dir) => { const n = idx + dir; if (n < 0 || n >= DATA.ciclo.length) return; const [it] = DATA.ciclo.splice(idx, 1); DATA.ciclo.splice(n, 0, it); sincronizarEstado({ regenerar: true }); render(); };
     window.removerCiclo = idx => { DATA.ciclo.splice(idx, 1); sincronizarEstado({ regenerar: true }); render(); };
 
