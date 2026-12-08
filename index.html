@@ -419,6 +419,133 @@
     }
     .sub-nota { font-size: 0.78rem; font-weight: 400; color: var(--subtexto); }
 
+    /* Progresso do Plano — Modalidades e Matérias Expansíveis (Estilo Tutory) */
+    .mod-pills-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+    }
+    .mod-pill-btn {
+      border: 1px solid var(--borda);
+      border-radius: 8px;
+      padding: 7px 16px;
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      background: var(--fundo);
+      color: var(--texto);
+    }
+    .mod-pill-btn.mod-Estudo { background: rgba(15, 69, 112, 0.12); color: var(--primaria); border-color: rgba(15, 69, 112, 0.25); }
+    .mod-pill-btn.mod-Resumo { background: rgba(251, 155, 112, 0.22); color: #c2410c; border-color: rgba(251, 155, 112, 0.45); }
+    .mod-pill-btn.mod-Revisao { background: rgba(251, 155, 19, 0.2); color: #b45309; border-color: rgba(251, 155, 19, 0.45); }
+    .mod-pill-btn.mod-Exercicio { background: rgba(15, 167, 88, 0.16); color: #047857; border-color: rgba(15, 167, 88, 0.35); }
+    body.dark .mod-pill-btn.mod-Resumo { color: #fdba74; }
+    body.dark .mod-pill-btn.mod-Revisao { color: #fcd34d; }
+    body.dark .mod-pill-btn.mod-Exercicio { color: #6ee7b7; }
+    body.dark .mod-pill-btn.mod-Estudo { color: #7dd3fc; }
+
+    .mod-pill-btn.active {
+      background: var(--primaria);
+      color: #ffffff;
+      border-color: var(--primaria);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+    }
+
+    .prog-mat-card {
+      background: var(--card);
+      border: 1px solid var(--borda);
+      border-radius: 12px;
+      padding: 16px 20px;
+      box-shadow: var(--sombra);
+      margin-bottom: 14px;
+    }
+    .prog-mat-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      cursor: pointer;
+      user-select: none;
+      margin-bottom: 10px;
+    }
+    .prog-mat-titulo {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.94rem;
+      font-weight: 700;
+      color: var(--texto);
+    }
+    .prog-mat-toggle-ico {
+      font-size: 0.85rem;
+      color: var(--subtexto);
+      font-weight: 700;
+    }
+    .prog-bar-wrap {
+      position: relative;
+      height: 14px;
+      background: var(--fundo);
+      border: 1px solid var(--borda);
+      border-radius: 6px;
+      overflow: hidden;
+    }
+    .prog-bar-fill {
+      height: 100%;
+      background: #17859b;
+      border-radius: 5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #ffffff;
+      font-size: 0.66rem;
+      font-weight: 700;
+      transition: width 0.25s ease;
+      white-space: nowrap;
+      padding: 0 6px;
+    }
+    .prog-topicos-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px 20px;
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--borda);
+    }
+    @media (max-width: 920px) { .prog-topicos-grid { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 560px) { .prog-topicos-grid { grid-template-columns: 1fr; } }
+
+    .prog-topico-box {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .prog-topico-nome {
+      font-size: 0.76rem;
+      font-weight: 500;
+      color: var(--texto);
+      line-height: 1.3;
+    }
+    .prog-topico-bar {
+      height: 5px;
+      background: var(--fundo);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+    .prog-topico-bar > div {
+      height: 100%;
+      background: #17859b;
+      border-radius: 999px;
+      transition: width 0.2s ease;
+    }
+    .prog-topico-pct {
+      font-size: 0.7rem;
+      color: var(--subtexto);
+      font-weight: 500;
+    }
+
     /* Edital Verticalizado — Visualização Estática por Horas (Estilo Tutory) */
     .ev-tutory-card {
       background: var(--card);
@@ -1284,6 +1411,8 @@
       avisos: [],
       editalStatusManual: {},
       editalRecolhidas: {},
+      progressoExpandidas: {},
+      progressoModalidade: "Estudo",
       cadernos: [],
       referencias: []
     };
@@ -1381,7 +1510,9 @@
         ...(p || {}),
         perfil: { ...clonar(VAZIO.perfil), ...((p && p.perfil) || {}) },
         agenda: { ...((p && p.agenda) || {}) },
-        editalRecolhidas: { ...((p && p.editalRecolhidas) || {}) }
+        editalRecolhidas: { ...((p && p.editalRecolhidas) || {}) },
+        progressoExpandidas: { ...((p && p.progressoExpandidas) || {}) },
+        progressoModalidade: (p && p.progressoModalidade) || "Estudo"
       };
       base.materias = (base.materias || []).map(m => ({
         ...m,
@@ -1679,6 +1810,24 @@
       const pctAtual = ass?.estudado ? 100 : Math.min(100, Math.round((jaEstudado / duracaoTotal) * 100));
       const pctComBloco = ass?.estudado ? 100 : Math.min(100, Math.round(((jaEstudado + Number(minBlocoAtual || 0)) / duracaoTotal) * 100));
       return { duracaoTotal, jaEstudado, pctAtual, pctComBloco };
+    }
+
+    function percentualAssuntoModalidade(mat, ass, modalidade) {
+      const itensAss = todosItensAgenda().filter(x => x.matId === mat.id && x.assId === ass.id && x.status === modalidade);
+      const feitos = itensAss.filter(x => x.feito);
+
+      if (modalidade === "Estudo") {
+        const durTotal = totalAssunto(mat, ass);
+        const minFeitos = feitos.reduce((s, x) => s + Number(x.min || 0), 0);
+        if (ass.estudado) return 100;
+        if (durTotal > 0) return Math.min(100, Math.round((minFeitos / durTotal) * 100));
+        return 0;
+      }
+
+      if (itensAss.length > 0) {
+        return Math.min(100, Math.round((feitos.length / itensAss.length) * 100));
+      }
+      return ass.estudado ? 100 : 0;
     }
 
     const DICAS = {
@@ -2408,24 +2557,96 @@
       }
     }
 
-    // ================= MEU DESEMPENHO =================
-    function renderDesempenho(box) {
-      const todas = DATA.materias.flatMap(m => m.assuntos || []);
-      const done = todas.filter(a => a.estudado).length;
-      const pctCalc = todas.length ? Math.round((done / todas.length) * 100) : 0;
+    // ================= MEU DESEMPENHO (PROGRESSO DO PLANO ESTILO TUTORY) =================
+    const MODALIDADES_PROG = [
+      { key: "Estudo", label: "Estudo", titSecao: "Desempenho de Estudo", subSecao: "Confira abaixo o seu progresso nas matérias do seu plano de estudos", geralLbl: "Progresso Geral de Estudo" },
+      { key: "Resumo", label: "Resumo", titSecao: "Desempenho de Resumo", subSecao: "Confira abaixo o seu progresso em resumos nas matérias do seu plano de estudos", geralLbl: "Progresso Geral de Resumo" },
+      { key: "Revisao", label: "Revisão", titSecao: "Desempenho de Revisão", subSecao: "Confira abaixo o seu progresso em revisões nas matérias do seu plano de estudos", geralLbl: "Progresso Geral de Revisão" },
+      { key: "Exercicio", label: "Exercício", titSecao: "Desempenho de Exercícios", subSecao: "Confira abaixo o seu progresso em exercícios nas matérias do seu plano de estudos", geralLbl: "Progresso Geral de Exercícios" }
+    ];
 
+    function renderDesempenho(box) {
       if (subDesempenho === "progresso") {
+        DATA.progressoExpandidas = DATA.progressoExpandidas || {};
+        const modAtualKey = DATA.progressoModalidade || "Estudo";
+        const modInfo = MODALIDADES_PROG.find(m => m.key === modAtualKey) || MODALIDADES_PROG[0];
+        const planoLabel = DATA.perfil.planoNome ? ` <strong>${esc(DATA.perfil.planoNome)}</strong>` : "";
+
+        const materiasComProg = DATA.materias.map(mat => {
+          const assuntosAtivos = (mat.assuntos || []).filter(a => a.ativo !== false);
+          const itensTopicos = assuntosAtivos.map(ass => {
+            const pctAss = percentualAssuntoModalidade(mat, ass, modAtualKey);
+            return { ass, pct: pctAss };
+          });
+          const pctMat = itensTopicos.length
+            ? (itensTopicos.reduce((s, x) => s + x.pct, 0) / itensTopicos.length)
+            : 0;
+          const pctMatFmt = pctMat.toFixed(1).replace(".", ",") + "%";
+          const expandida = !!DATA.progressoExpandidas[mat.id];
+
+          return { mat, itensTopicos, pctMat, pctMatFmt, expandida };
+        });
+
+        const pctGeral = materiasComProg.length
+          ? (materiasComProg.reduce((s, x) => s + x.pctMat, 0) / materiasComProg.length)
+          : 0;
+        const pctGeralFmt = pctGeral.toFixed(1).replace(".", ",") + "%";
+
         box.innerHTML = `
           <div class="card">
-            <h2><span>Progresso Geral do Plano</span><span>${pctCalc}%</span></h2>
-            <div class="track"><div class="fill" style="width:${pctCalc}%"></div></div>
+            <h2 style="margin:0 0 2px;"><span>📈 Meu Desempenho</span></h2>
+            <p class="sub-nota" style="margin:0 0 14px;">confira o seu progresso no <strong>atual plano</strong> de estudos e veja em detalhes o desempenho por cada modalidade de estudos</p>
+
+            <div class="aviso-box" style="border-left:4px solid var(--primaria);">
+              <strong>Progresso no Plano</strong><br>
+              Nessa página, você acompanha o seu progresso atual no plano de estudos${planoLabel}. Você pode escolher uma modalidade específica e detalhar o progresso por cada matéria do seu plano. Confira todas as opções.
+            </div>
+
+            <div class="sub-nota" style="font-weight:500;">Utilize os botões abaixo para selecionar a modalidade de estudo que deseja visualizar</div>
+            <div class="mod-pills-row">
+              ${MODALIDADES_PROG.map(m => `
+                <button type="button" class="mod-pill-btn mod-${m.key} ${modAtualKey === m.key ? "active" : ""}" onclick="selecionarModalidadeProgresso('${m.key}')">${esc(m.label)}</button>
+              `).join("")}
+            </div>
           </div>
-          ${DATA.materias.length ? DATA.materias.map(m => {
-            const ass = m.assuntos || [];
-            const d = ass.filter(a => a.estudado).length;
-            const p = ass.length ? Math.round((d / ass.length) * 100) : 0;
-            return `<div class="card"><h2><span>${esc(m.nome)}</span><span>${p}% (${d}/${ass.length})</span></h2><div class="track"><div class="fill" style="width:${p}%"></div></div></div>`;
-          }).join("") : `<div class="card"><p class="sub-nota" style="margin:0;">Adicione matérias e assuntos em <strong>Meu Plano → Editar Matérias</strong>.</p></div>`}
+
+          <div class="card">
+            <h2 style="margin:0 0 2px;"><span>－ ${esc(modInfo.titSecao)}</span></h2>
+            <p class="sub-nota" style="margin:0 0 14px;">${esc(modInfo.subSecao)}${planoLabel} 👇</p>
+
+            <div style="font-size:0.86rem;font-weight:700;margin-bottom:8px;">${esc(modInfo.geralLbl)} 🎓</div>
+            <div class="prog-bar-wrap" style="height:16px;">
+              <div class="prog-bar-fill" style="width:${Math.min(100, Math.max(0, pctGeral))}%">${pctGeral > 0 ? pctGeralFmt : ""}</div>
+            </div>
+          </div>
+
+          ${materiasComProg.length ? materiasComProg.map(({ mat, itensTopicos, pctMat, pctMatFmt, expandida }) => `
+            <div class="prog-mat-card">
+              <div class="prog-mat-head" onclick="toggleProgressoMateria('${esc(mat.id)}')">
+                <div class="prog-mat-titulo">
+                  <span class="prog-mat-toggle-ico">${expandida ? "↗" : "↙"}</span>
+                  <span>${esc(mat.nome)}</span>
+                </div>
+                <span class="sub-nota" style="font-weight:600;">${itensTopicos.length} assunto(s)</span>
+              </div>
+
+              <div class="prog-bar-wrap">
+                <div class="prog-bar-fill" style="width:${Math.min(100, Math.max(0, pctMat))}%">${pctMat > 0 ? pctMatFmt : ""}</div>
+              </div>
+
+              ${expandida ? `
+                <div class="prog-topicos-grid">
+                  ${itensTopicos.length ? itensTopicos.map(({ ass, pct }) => `
+                    <div class="prog-topico-box">
+                      <div class="prog-topico-nome">${esc(ass.nome)}</div>
+                      <div class="prog-topico-bar"><div style="width:${Math.min(100, Math.max(0, pct))}%"></div></div>
+                      <div class="prog-topico-pct">${pct.toFixed(1).replace(".", ",")}%</div>
+                    </div>
+                  `).join("") : `<div class="sub-nota" style="grid-column:1/-1;">Nenhum assunto cadastrado nesta disciplina.</div>`}
+                </div>
+              ` : ""}
+            </div>
+          `).join("") : `<div class="card"><p class="sub-nota" style="margin:0;">Adicione matérias e assuntos em <strong>Meu Plano → Editar Matérias</strong>.</p></div>`}
         `;
       } else if (subDesempenho === "tempos") {
         const m = {};
@@ -3226,6 +3447,17 @@
     $("fecharCron").addEventListener("click", () => { pararCronInterval(); salvar(); $("modalCron").classList.remove("open"); render(); });
 
     // ================= FUNÇÕES GLOBAIS =================
+    window.selecionarModalidadeProgresso = modKey => {
+      DATA.progressoModalidade = modKey;
+      salvar();
+      render();
+    };
+    window.toggleProgressoMateria = matId => {
+      DATA.progressoExpandidas = DATA.progressoExpandidas || {};
+      DATA.progressoExpandidas[matId] = !DATA.progressoExpandidas[matId];
+      salvar();
+      render();
+    };
     window.toggleDisciplinaEdital = matId => {
       DATA.editalRecolhidas = DATA.editalRecolhidas || {};
       DATA.editalRecolhidas[matId] = !DATA.editalRecolhidas[matId];
