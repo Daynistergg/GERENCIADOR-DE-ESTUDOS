@@ -237,6 +237,7 @@
       align-items: center;
       gap: 14px;
       width: 100%;
+      margin-top: 10px;
     }
     .badge-tag {
       display: inline-block;
@@ -989,7 +990,7 @@
     </aside>
 
     <div class="topbar-sticky">
-      <div class="gf-gamibar">
+      <div class="gf-gamibar" style="margin-bottom:0;">
         <div class="gf-pill">
           <div class="gf-col">
             <span class="gf-cap">Nível</span>
@@ -1008,7 +1009,7 @@
         <div class="gf-pill" style="cursor:default;" id="hdrUsuarioCloud">☁️ Conectado</div>
       </div>
 
-      <header class="top-header">
+      <header class="top-header" id="headerPainel">
         <div>
           <span class="badge-tag">Calendário Real · Sincronizado na Nuvem</span>
           <h1>Painel de Estudos</h1>
@@ -1845,6 +1846,11 @@
     const vazioMsg = t => `<p class="sub-nota" style="margin:0;">${t}</p>`;
 
     function atualizarHeader() {
+      const headerPainel = $("headerPainel");
+      if (headerPainel) {
+        headerPainel.style.display = abaAtiva === "panorama" ? "" : "none";
+      }
+
       const xp = Number(DATA.perfil.xp || 0);
       const nivel = calcularNivel(xp);
       const liga = obterLiga(nivel);
