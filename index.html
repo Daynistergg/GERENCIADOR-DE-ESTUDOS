@@ -916,6 +916,7 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import { getAnalytics } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-analytics.js";
     import {
       getAuth,
       onAuthStateChanged,
@@ -933,17 +934,18 @@
       serverTimestamp
     } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
 
-    // Substitua pelos dados do seu projeto Firebase
     const FIREBASE_CONFIG = {
       apiKey: "AIzaSyDBEdUW6cbsiZd62MAArm_8d4o9i9ncfus",
-      authDomain: "SEU_PROJETO.firebaseapp.com",
-      projectId: "SEU_PROJECT_ID",
-      storageBucket: "SEU_PROJETO.appspot.com",
-      messagingSenderId: "SEU_SENDER_ID",
-      appId: "SEU_APP_ID"
+      authDomain: "gerenciador-de-estudos-9ba2c.firebaseapp.com",
+      projectId: "gerenciador-de-estudos-9ba2c",
+      storageBucket: "gerenciador-de-estudos-9ba2c.firebasestorage.app",
+      messagingSenderId: "458816775800",
+      appId: "1:458816775800:web:a483907ba36e324f9a6f8d",
+      measurementId: "G-B8LPC6KLFJ"
     };
 
     const app = initializeApp(FIREBASE_CONFIG);
+    const analytics = getAnalytics(app);
     const auth = getAuth(app);
     const db = getFirestore(app);
 
