@@ -34,6 +34,8 @@
       --c-resumo: #fb9b70;
       --c-exercicio: #0fa758;
       --c-atrasado: #fecdd3;
+      --sb-colapsada: 64px;
+      --sb-expandida: 268px;
     }
 
     body[data-accent="teal"] {
@@ -76,12 +78,16 @@
     }
 
     *, *::before, *::after { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      width: 100%;
+    }
     body {
       font-family: "Poppins", "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
       background: var(--fundo);
       color: var(--texto);
-      margin: 0;
-      padding: 16px 16px 64px;
       line-height: 1.45;
       transition: background 0.2s, color 0.2s;
       font-variant-numeric: tabular-nums;
@@ -89,11 +95,43 @@
     }
 
     :focus-visible { outline: 2px solid var(--primaria); outline-offset: 2px; }
-    .container { max-width: 1420px; margin: 0 auto; }
+
+    /* App Shell encostado nas bordas em qualquer zoom */
+    .app-shell {
+      min-height: 100vh;
+      width: 100%;
+      padding-left: var(--sb-colapsada);
+      transition: padding-left 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .app-shell.menu-aberto {
+      padding-left: var(--sb-expandida);
+    }
+
+    .topbar-sticky {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      width: 100%;
+      background: var(--fundo);
+      padding: 10px 18px 8px;
+      border-bottom: 1px solid var(--borda);
+    }
+
+    .conteudo-main {
+      width: 100%;
+      padding: 16px 18px 64px;
+    }
+
+    .conteudo-inner {
+      max-width: 1420px;
+      margin: 0 auto;
+      width: 100%;
+    }
 
     /* Tela de Autenticação */
     .auth-shell {
-      min-height: calc(100vh - 80px);
+      min-height: 100vh;
+      width: 100%;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -156,14 +194,15 @@
     .gf-gamibar {
       background: var(--gamibar-bg);
       color: #ffffff;
-      border-radius: 14px;
-      padding: 10px 16px;
+      border-radius: 12px;
+      padding: 9px 16px;
       display: flex;
       align-items: center;
       flex-wrap: wrap;
       gap: 14px;
-      margin-bottom: 14px;
+      margin-bottom: 10px;
       box-shadow: var(--sombra);
+      width: 100%;
     }
     .gf-pill {
       background: rgba(255, 255, 255, 0.14);
@@ -189,15 +228,15 @@
     header.top-header {
       background: var(--card);
       border: 1px solid var(--borda);
-      border-radius: 14px;
-      padding: 16px 22px;
+      border-radius: 12px;
+      padding: 12px 18px;
       box-shadow: var(--sombra);
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
       gap: 14px;
-      margin-bottom: 18px;
+      width: 100%;
     }
     .badge-tag {
       display: inline-block;
@@ -210,12 +249,12 @@
       letter-spacing: 0.6px;
       padding: 3px 10px;
       border-radius: 999px;
-      margin-bottom: 5px;
+      margin-bottom: 4px;
     }
-    header.top-header h1 { margin: 0; font-size: 1.22rem; font-weight: 700; letter-spacing: -0.02em; }
-    header.top-header p { margin: 3px 0 0; font-size: 0.82rem; color: var(--subtexto); }
+    header.top-header h1 { margin: 0; font-size: 1.15rem; font-weight: 700; letter-spacing: -0.02em; }
+    header.top-header p { margin: 2px 0 0; font-size: 0.8rem; color: var(--subtexto); }
 
-    .controles-topo { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .controles-topo { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .paleta-dots {
       display: flex;
       align-items: center;
@@ -255,69 +294,44 @@
     .btn-aviso { background: #f59e0b; color: #0f172a; }
     .btn-perigo { background: var(--des); color: #ffffff; }
 
-    /* Layout Estilo Tutory: ao expandir no hover, empurra o conteúdo sem se sobrepor */
-    .layout-grid {
-      display: grid;
-      grid-template-columns: 64px minmax(0, 1fr);
-      gap: 18px;
-      align-items: start;
-      transition: grid-template-columns 0.22s cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    .layout-grid.menu-aberto {
-      grid-template-columns: 268px minmax(0, 1fr);
-    }
-    .sidebar-slot {
-      position: relative;
-      width: 100%;
-      min-width: 0;
-    }
-    .conteudo-main {
-      min-width: 0;
-    }
-    @media (max-width: 960px) {
-      .layout-grid,
-      .layout-grid.menu-aberto {
-        grid-template-columns: 1fr;
-      }
-      .sidebar-slot { width: 100%; }
-    }
-    @media (max-width: 860px) { .tut-2col { grid-template-columns: 1fr !important; } }
-
+    /* Barra lateral encostada no canto esquerdo da tela em qualquer zoom */
     aside.menu-card {
+      position: fixed;
+      top: 0;
+      left: 0;
+      bottom: 0;
+      width: var(--sb-colapsada);
+      z-index: 40;
       background: var(--card);
-      border: 1px solid var(--borda);
-      border-radius: 14px;
-      padding: 10px 8px;
+      border-right: 1px solid var(--borda);
+      border-radius: 0;
+      padding: 12px 6px;
       box-shadow: var(--sombra);
-      position: sticky;
-      top: 16px;
-      width: 100%;
-      max-height: calc(100vh - 32px);
       overflow-y: auto;
       overflow-x: hidden;
       overscroll-behavior: contain;
       scrollbar-width: thin;
       scrollbar-color: var(--input-borda) transparent;
-      transition: padding 0.2s ease;
+      transition: width 0.22s cubic-bezier(0.22, 1, 0.36, 1), padding 0.2s ease;
     }
-    @media (min-width: 961px) {
-      aside.menu-card:not(.expanded) .nav-label,
-      aside.menu-card:not(.expanded) .seta-menu,
-      aside.menu-card:not(.expanded) .subnav-box {
-        display: none !important;
-      }
-      aside.menu-card:not(.expanded) .nav-item {
-        justify-content: center;
-        padding: 10px 0;
-      }
-      aside.menu-card:not(.expanded) .nav-left {
-        gap: 0;
-        justify-content: center;
-      }
-      aside.menu-card.expanded {
-        padding: 12px;
-      }
+    aside.menu-card.expanded {
+      width: var(--sb-expandida);
+      padding: 14px 12px;
     }
+    aside.menu-card:not(.expanded) .nav-label,
+    aside.menu-card:not(.expanded) .seta-menu,
+    aside.menu-card:not(.expanded) .subnav-box {
+      display: none !important;
+    }
+    aside.menu-card:not(.expanded) .nav-item {
+      justify-content: center;
+      padding: 10px 0;
+    }
+    aside.menu-card:not(.expanded) .nav-left {
+      gap: 0;
+      justify-content: center;
+    }
+
     aside.menu-card::-webkit-scrollbar { width: 6px; }
     aside.menu-card::-webkit-scrollbar-track { background: transparent; }
     aside.menu-card::-webkit-scrollbar-thumb {
@@ -327,15 +341,8 @@
     aside.menu-card::-webkit-scrollbar-thumb:hover {
       background: var(--subtexto);
     }
-    @media (max-width: 960px) {
-      aside.menu-card {
-        position: static;
-        width: 100%;
-        max-height: 340px;
-        padding: 12px;
-        overflow-y: auto;
-      }
-    }
+
+    @media (max-width: 860px) { .tut-2col { grid-template-columns: 1fr !important; } }
 
     .nav-item {
       width: 100%;
@@ -717,7 +724,6 @@
     }
     .assunto-tag button:hover { color: var(--des); }
 
-    /* Painel Personalizar Disciplina (estilo Tutory) */
     .pers-section-box {
       background: var(--fundo);
       border: 1px solid var(--borda);
@@ -904,132 +910,132 @@
   </div>
 
   <!-- Aplicação Principal -->
-  <div class="container" id="appContainer" style="display:none;">
-    <div class="gf-gamibar">
-      <div class="gf-pill">
-        <div class="gf-col">
-          <span class="gf-cap">Nível</span>
-          <span class="gf-val" id="hdrNivel">1</span>
-        </div>
+  <div class="app-shell" id="appContainer" style="display:none;">
+    <aside class="menu-card" id="menuLateral">
+      <button class="nav-item active" data-tab="panorama" data-has-sub="false">
+        <span class="nav-left"><span class="nav-ico">🏠</span><span class="nav-label">Visão Geral</span></span>
+      </button>
+
+      <button class="nav-item" data-tab="metas" data-has-sub="false">
+        <span class="nav-left"><span class="nav-ico">📅</span><span class="nav-label">Metas Diárias</span></span>
+      </button>
+
+      <button class="nav-item" data-tab="resumo" data-has-sub="false">
+        <span class="nav-left"><span class="nav-ico">🗓️</span><span class="nav-label">Resumo da Semana</span></span>
+      </button>
+
+      <button class="nav-item" data-tab="questoes" data-has-sub="true" id="navQuestoes">
+        <span class="nav-left"><span class="nav-ico">✔️</span><span class="nav-label">Questões</span></span>
+        <span class="seta-menu" id="setaQuestoes">▾</span>
+      </button>
+      <div class="subnav-box" id="subQuestoes">
+        <button class="subnav-btn" data-sub="analise">Análise de Questões</button>
+        <button class="subnav-btn" data-sub="lancamentos">Lançamentos de Questões</button>
+        <button class="subnav-btn" data-sub="praticar">Praticar Questões</button>
+        <button class="subnav-btn" data-sub="erradas">Questões Erradas</button>
+        <button class="subnav-btn" data-sub="simulados">Simulados</button>
       </div>
-      <div class="gf-xp">
-        <div class="gf-row">
-          <span class="gf-cap">XP</span>
-          <span id="hdrXp">0</span>
-        </div>
-        <div class="gf-bar"><div id="hdrXpBar" style="width:0%;"></div></div>
+
+      <button class="nav-item" data-tab="desempenho" data-has-sub="true" id="navDesempenho">
+        <span class="nav-left"><span class="nav-ico">📈</span><span class="nav-label">Meu Desempenho</span></span>
+        <span class="seta-menu" id="setaDesempenho">▾</span>
+      </button>
+      <div class="subnav-box" id="subDesempenho">
+        <button class="subnav-btn" data-sub="progresso">Progresso do Plano</button>
+        <button class="subnav-btn" data-sub="perfil">Perfil dos Estudos</button>
+        <button class="subnav-btn" data-sub="tempos">Tempos de Estudos</button>
+        <button class="subnav-btn" data-sub="liquidas">Horas Líquidas (cronômetro)</button>
+        <button class="subnav-btn" data-sub="performance">Sua Performance</button>
+        <button class="subnav-btn" data-sub="resultados">Resultados de Simulados</button>
       </div>
-      <div class="gf-pill" id="hdrLiga">🏆 Bronze</div>
-      <button type="button" class="gf-pill" id="btnAbrirConquistas">🏅 Conquistas (<span id="hdrAchvCount">0</span>)</button>
-      <div class="gf-pill" style="cursor:default;" id="hdrUsuarioCloud">☁️ Conectado</div>
+
+      <button class="nav-item" data-tab="plano" data-has-sub="true" id="navPlano">
+        <span class="nav-left"><span class="nav-ico">⚙️</span><span class="nav-label">Meu Plano</span></span>
+        <span class="seta-menu" id="setaPlano">▾</span>
+      </button>
+      <div class="subnav-box" id="subPlano">
+        <button class="subnav-btn" data-sub="materias">Editar Matérias</button>
+        <button class="subnav-btn" data-sub="ciclo">Editar Ciclo de Matérias</button>
+        <button class="subnav-btn" data-sub="horarios">Editar Horários</button>
+        <button class="subnav-btn" data-sub="atrasos">Replanejar Atrasos</button>
+        <button class="subnav-btn" data-sub="sinalizar">Sinalizar Assuntos já Estudados</button>
+        <button class="subnav-btn" data-sub="rever">Rever Assuntos do Plano</button>
+        <button class="subnav-btn" data-sub="pausar">Pausar Plano</button>
+        <button class="subnav-btn" data-sub="data_final">Atingir Data / Data Final</button>
+        <button class="subnav-btn" data-sub="trocar">Trocar de Plano</button>
+        <button class="subnav-btn" data-sub="reiniciar">Reiniciar o Plano</button>
+      </div>
+
+      <button class="nav-item" data-tab="edital" data-has-sub="true" id="navEdital">
+        <span class="nav-left"><span class="nav-ico">📋</span><span class="nav-label">Edital do Plano</span></span>
+        <span class="seta-menu" id="setaEdital">▾</span>
+      </button>
+      <div class="subnav-box" id="subEdital">
+        <button class="subnav-btn" data-sub="vert">Edital Verticalizado</button>
+        <button class="subnav-btn" data-sub="lista">Edital</button>
+      </div>
+
+      <button class="nav-item" data-tab="cadernos" data-has-sub="false">
+        <span class="nav-left"><span class="nav-ico">📄</span><span class="nav-label">Cadernos</span></span>
+      </button>
+
+      <button class="nav-item" data-tab="referencias" data-has-sub="false">
+        <span class="nav-left"><span class="nav-ico">🏛️</span><span class="nav-label">Referências</span></span>
+      </button>
+
+      <button class="nav-item" data-tab="metodologia" data-has-sub="false">
+        <span class="nav-left"><span class="nav-ico">🧠</span><span class="nav-label">Metodologia</span></span>
+      </button>
+    </aside>
+
+    <div class="topbar-sticky">
+      <div class="gf-gamibar">
+        <div class="gf-pill">
+          <div class="gf-col">
+            <span class="gf-cap">Nível</span>
+            <span class="gf-val" id="hdrNivel">1</span>
+          </div>
+        </div>
+        <div class="gf-xp">
+          <div class="gf-row">
+            <span class="gf-cap">XP</span>
+            <span id="hdrXp">0</span>
+          </div>
+          <div class="gf-bar"><div id="hdrXpBar" style="width:0%;"></div></div>
+        </div>
+        <div class="gf-pill" id="hdrLiga">🏆 Bronze</div>
+        <button type="button" class="gf-pill" id="btnAbrirConquistas">🏅 Conquistas (<span id="hdrAchvCount">0</span>)</button>
+        <div class="gf-pill" style="cursor:default;" id="hdrUsuarioCloud">☁️ Conectado</div>
+      </div>
+
+      <header class="top-header">
+        <div>
+          <span class="badge-tag">Calendário Real · Sincronizado na Nuvem</span>
+          <h1>Painel de Estudos</h1>
+          <p id="subInfo">Preencha Meu Plano para gerar o calendário por data real</p>
+        </div>
+
+        <div class="controles-topo">
+          <div class="paleta-dots">
+            <span>Cor:</span>
+            <button type="button" class="dot active" style="background:#0f4570;" data-cor="padrao" aria-label="Padrão"></button>
+            <button type="button" class="dot" style="background:#0d9488;" data-cor="teal" aria-label="Teal"></button>
+            <button type="button" class="dot" style="background:#2563eb;" data-cor="azul" aria-label="Azul"></button>
+            <button type="button" class="dot" style="background:#059669;" data-cor="esmeralda" aria-label="Esmeralda"></button>
+            <button type="button" class="dot" style="background:#e11d48;" data-cor="rosa" aria-label="Rosa"></button>
+          </div>
+          <button type="button" class="btn btn-ghost" id="btnTema">Modo Escuro</button>
+          <button type="button" class="btn btn-ghost" id="btnExportar">Exportar backup</button>
+          <button type="button" class="btn btn-ghost" id="btnImportar">Importar</button>
+          <input type="file" id="arqImportar" accept=".json" hidden />
+          <button type="button" class="btn btn-ghost" id="btnSairConta">Sair</button>
+        </div>
+      </header>
     </div>
 
-    <header class="top-header">
-      <div>
-        <span class="badge-tag">Calendário Real · Sincronizado na Nuvem</span>
-        <h1>Painel de Estudos</h1>
-        <p id="subInfo">Preencha Meu Plano para gerar o calendário por data real</p>
-      </div>
-
-      <div class="controles-topo">
-        <div class="paleta-dots" title="Cor de destaque">
-          <span>Cor:</span>
-          <button type="button" class="dot active" style="background:#0f4570;" data-cor="padrao" aria-label="Padrão"></button>
-          <button type="button" class="dot" style="background:#0d9488;" data-cor="teal" aria-label="Teal"></button>
-          <button type="button" class="dot" style="background:#2563eb;" data-cor="azul" aria-label="Azul"></button>
-          <button type="button" class="dot" style="background:#059669;" data-cor="esmeralda" aria-label="Esmeralda"></button>
-          <button type="button" class="dot" style="background:#e11d48;" data-cor="rosa" aria-label="Rosa"></button>
-        </div>
-        <button type="button" class="btn btn-ghost" id="btnTema">Modo Escuro</button>
-        <button type="button" class="btn btn-ghost" id="btnExportar">Exportar backup</button>
-        <button type="button" class="btn btn-ghost" id="btnImportar">Importar</button>
-        <input type="file" id="arqImportar" accept=".json" hidden />
-        <button type="button" class="btn btn-ghost" id="btnSairConta">Sair</button>
-      </div>
-    </header>
-
-    <div class="layout-grid" id="layoutGrid">
-      <div class="sidebar-slot" id="sidebarSlot">
-        <aside class="menu-card" id="menuLateral">
-          <button class="nav-item active" data-tab="panorama" data-has-sub="false">
-            <span class="nav-left"><span class="nav-ico">🏠</span><span class="nav-label">Visão Geral</span></span>
-          </button>
-
-          <button class="nav-item" data-tab="metas" data-has-sub="false">
-            <span class="nav-left"><span class="nav-ico">📅</span><span class="nav-label">Metas Diárias</span></span>
-          </button>
-
-          <button class="nav-item" data-tab="resumo" data-has-sub="false">
-            <span class="nav-left"><span class="nav-ico">🗓️</span><span class="nav-label">Resumo da Semana</span></span>
-          </button>
-
-          <button class="nav-item" data-tab="questoes" data-has-sub="true" id="navQuestoes">
-            <span class="nav-left"><span class="nav-ico">✔️</span><span class="nav-label">Questões</span></span>
-            <span class="seta-menu" id="setaQuestoes">▾</span>
-          </button>
-          <div class="subnav-box" id="subQuestoes">
-            <button class="subnav-btn" data-sub="analise">Análise de Questões</button>
-            <button class="subnav-btn" data-sub="lancamentos">Lançamentos de Questões</button>
-            <button class="subnav-btn" data-sub="praticar">Praticar Questões</button>
-            <button class="subnav-btn" data-sub="erradas">Questões Erradas</button>
-            <button class="subnav-btn" data-sub="simulados">Simulados</button>
-          </div>
-
-          <button class="nav-item" data-tab="desempenho" data-has-sub="true" id="navDesempenho">
-            <span class="nav-left"><span class="nav-ico">📈</span><span class="nav-label">Meu Desempenho</span></span>
-            <span class="seta-menu" id="setaDesempenho">▾</span>
-          </button>
-          <div class="subnav-box" id="subDesempenho">
-            <button class="subnav-btn" data-sub="progresso">Progresso do Plano</button>
-            <button class="subnav-btn" data-sub="perfil">Perfil dos Estudos</button>
-            <button class="subnav-btn" data-sub="tempos">Tempos de Estudos</button>
-            <button class="subnav-btn" data-sub="liquidas">Horas Líquidas (cronômetro)</button>
-            <button class="subnav-btn" data-sub="performance">Sua Performance</button>
-            <button class="subnav-btn" data-sub="resultados">Resultados de Simulados</button>
-          </div>
-
-          <button class="nav-item" data-tab="plano" data-has-sub="true" id="navPlano">
-            <span class="nav-left"><span class="nav-ico">⚙️</span><span class="nav-label">Meu Plano</span></span>
-            <span class="seta-menu" id="setaPlano">▾</span>
-          </button>
-          <div class="subnav-box" id="subPlano">
-            <button class="subnav-btn" data-sub="materias">Editar Matérias</button>
-            <button class="subnav-btn" data-sub="ciclo">Editar Ciclo de Matérias</button>
-            <button class="subnav-btn" data-sub="horarios">Editar Horários</button>
-            <button class="subnav-btn" data-sub="atrasos">Replanejar Atrasos</button>
-            <button class="subnav-btn" data-sub="sinalizar">Sinalizar Assuntos já Estudados</button>
-            <button class="subnav-btn" data-sub="rever">Rever Assuntos do Plano</button>
-            <button class="subnav-btn" data-sub="pausar">Pausar Plano</button>
-            <button class="subnav-btn" data-sub="data_final">Atingir Data / Data Final</button>
-            <button class="subnav-btn" data-sub="trocar">Trocar de Plano</button>
-            <button class="subnav-btn" data-sub="reiniciar">Reiniciar o Plano</button>
-          </div>
-
-          <button class="nav-item" data-tab="edital" data-has-sub="true" id="navEdital">
-            <span class="nav-left"><span class="nav-ico">📋</span><span class="nav-label">Edital do Plano</span></span>
-            <span class="seta-menu" id="setaEdital">▾</span>
-          </button>
-          <div class="subnav-box" id="subEdital">
-            <button class="subnav-btn" data-sub="vert">Edital Verticalizado</button>
-            <button class="subnav-btn" data-sub="lista">Edital</button>
-          </div>
-
-          <button class="nav-item" data-tab="cadernos" data-has-sub="false">
-            <span class="nav-left"><span class="nav-ico">📄</span><span class="nav-label">Cadernos</span></span>
-          </button>
-
-          <button class="nav-item" data-tab="referencias" data-has-sub="false">
-            <span class="nav-left"><span class="nav-ico">🏛️</span><span class="nav-label">Referências</span></span>
-          </button>
-
-          <button class="nav-item" data-tab="metodologia" data-has-sub="false">
-            <span class="nav-left"><span class="nav-ico">🧠</span><span class="nav-label">Metodologia</span></span>
-          </button>
-        </aside>
-      </div>
-
-      <main id="conteudo" class="conteudo-main"></main>
-    </div>
+    <main class="conteudo-main">
+      <div class="conteudo-inner" id="conteudo"></div>
+    </main>
   </div>
 
   <!-- Modal Conquistas -->
@@ -1492,24 +1498,24 @@
       setTimeout(() => t.classList.remove("show"), 3600);
     }
 
-    // Menu lateral estilo Tutory: expande a coluna no hover sem sobrepor o conteúdo
+    // Menu lateral encostado no canto esquerdo: expande em qualquer zoom sem sobrepor o conteúdo
     (function configurarMenuHover() {
       const menuEl = $("menuLateral");
-      const gridEl = $("layoutGrid");
-      if (!menuEl || !gridEl) return;
+      const shellEl = $("appContainer");
+      if (!menuEl || !shellEl) return;
       let timerHover = null;
 
       menuEl.addEventListener("mouseenter", () => {
         clearTimeout(timerHover);
         menuEl.classList.add("expanded");
-        gridEl.classList.add("menu-aberto");
+        shellEl.classList.add("menu-aberto");
       });
 
       menuEl.addEventListener("mouseleave", () => {
         clearTimeout(timerHover);
         timerHover = setTimeout(() => {
           menuEl.classList.remove("expanded");
-          gridEl.classList.remove("menu-aberto");
+          shellEl.classList.remove("menu-aberto");
         }, 120);
       });
     })();
@@ -2046,7 +2052,7 @@
           <div style="font-size:2.4rem;line-height:1;">🔥</div>
           <div style="font-size:2.6rem;font-weight:800;color:var(--primaria);line-height:1.1;">${seq}</div>
           <p style="margin:2px 0 0;font-weight:700;">Dias de Sequência</p>
-          <div class="streak-week" style="justify-content:center;">${["D", "S", "T", "Q", "Q", "S", "S"].map((l, i) => `<span class="streak-day ${(DATA.perfil.diasSequencia || [])[i] ? "done" : ""}" ${datasSemAtual[i] === hoje ? 'style="border:2px solid var(--primaria);"' : ""} title="${esc(NOMES_DIAS[i])}">${l}</span>`).join("")}</div>
+          <div class="streak-week" style="justify-content:center;">${["D", "S", "T", "Q", "Q", "S", "S"].map((l, i) => `<span class="streak-day ${(DATA.perfil.diasSequencia || [])[i] ? "done" : ""}" ${datasSemAtual[i] === hoje ? 'style="border:2px solid var(--primaria);"' : ""}>${l}</span>`).join("")}</div>
           <p class="sub-nota" style="margin:0;">Continue estudando para manter sua sequência!</p>
         </div>
 
@@ -2227,7 +2233,7 @@
                       const st = statusEfetivo(it, dtISO);
                       const editavel = !it.feito && dtISO >= hojeISO();
                       return `
-                        <div class="bloco-aula st-${esc(st)} ${destacarEditaveisSemana && editavel ? "editavel-destaque" : ""}" draggable="${editavel ? "true" : "false"}" onclick="clicarConcluirMeta('${esc(it.id)}', '${dtISO}')" title="Clique para concluir ou abrir opções" ondragstart="pegarBloco('${dtISO}', ${iIdx})">
+                        <div class="bloco-aula st-${esc(st)} ${destacarEditaveisSemana && editavel ? "editavel-destaque" : ""}" draggable="${editavel ? "true" : "false"}" onclick="clicarConcluirMeta('${esc(it.id)}', '${dtISO}')" ondragstart="pegarBloco('${dtISO}', ${iIdx})">
                           <div>
                             <strong>${esc(it.disc)}</strong>
                             <span class="bloco-ass">${esc(it.ass)}</span>
@@ -2494,14 +2500,14 @@
                   <div class="pers-assunto-item ${ativo ? "" : "desativado"}" draggable="true" ondragstart="pegarAssuntoPers(${idx})" ondragover="event.preventDefault()" ondrop="soltarAssuntoPers('${esc(mat.id)}', ${idx})">
                     <div class="pers-assunto-topo">
                       <div class="pers-assunto-esq">
-                        <span class="pers-drag-handle" title="Arrastar para reordenar">⠿</span>
+                        <span class="pers-drag-handle">⠿</span>
                         <input type="checkbox" id="persAssAtivo_${esc(a.id)}" ${ativo ? "checked" : ""} style="width:auto;margin:0;cursor:pointer;" onchange="toggleAssuntoAtivoPers('${esc(mat.id)}','${esc(a.id)}', this.checked)" />
                         <span class="pers-assunto-nome" style="${a.estudado ? "text-decoration:line-through;opacity:0.75;" : ""}">${a.estudado ? "✓ " : ""}${esc(a.nome)}</span>
                       </div>
                       <div class="pers-assunto-acoes">
-                        <button type="button" class="btn btn-ghost btn-sm" onclick="moverAssuntoPers('${esc(mat.id)}', ${idx}, -1)" title="Subir">↑</button>
-                        <button type="button" class="btn btn-ghost btn-sm" onclick="moverAssuntoPers('${esc(mat.id)}', ${idx}, 1)" title="Descer">↓</button>
-                        <button type="button" class="btn btn-ghost btn-sm" onclick="removerAssuntoPers('${esc(mat.id)}', '${esc(a.id)}')" title="Excluir assunto">✕</button>
+                        <button type="button" class="btn btn-ghost btn-sm" onclick="moverAssuntoPers('${esc(mat.id)}', ${idx}, -1)">↑</button>
+                        <button type="button" class="btn btn-ghost btn-sm" onclick="moverAssuntoPers('${esc(mat.id)}', ${idx}, 1)">↓</button>
+                        <button type="button" class="btn btn-ghost btn-sm" onclick="removerAssuntoPers('${esc(mat.id)}', '${esc(a.id)}')">✕</button>
                       </div>
                     </div>
                     <div class="pers-assunto-etapas">
@@ -2646,7 +2652,7 @@
                     <h3 style="margin:0 0 4px;">${esc(m.nome)}</h3>
                     <p class="sub-nota" style="margin:0;">Modalidades: ${esc(m.modalidades || "estudo, revisão, exercício")}</p>
                     <div class="assuntos-preview">
-                      ${(m.assuntos || []).map(a => `<span class="assunto-tag">${a.estudado ? "✓" : (a.ativo === false ? "○" : "•")} ${esc(a.nome)}<button type="button" onclick="removerAssunto('${esc(m.id)}','${esc(a.id)}')" title="Remover assunto">✕</button></span>`).join("")}
+                      ${(m.assuntos || []).map(a => `<span class="assunto-tag">${a.estudado ? "✓" : (a.ativo === false ? "○" : "•")} ${esc(a.nome)}<button type="button" onclick="removerAssunto('${esc(m.id)}','${esc(a.id)}')">✕</button></span>`).join("")}
                     </div>
                   </div>
                   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
@@ -2654,7 +2660,7 @@
                     <button class="btn btn-primario btn-sm" onclick="addAssuntoMat('${esc(m.id)}')">+ Assunto</button>
                     <button class="btn btn-primario btn-sm" onclick="abrirPersonalizarMat('${esc(m.id)}')">Personalizar</button>
                     <button class="btn btn-ghost btn-sm" onclick="toggleAtivaMat('${esc(m.id)}')">${m.ativa !== false ? "Remover" : "Incluir"}</button>
-                    <button class="btn btn-ghost btn-sm" onclick="excluirMat('${esc(m.id)}')" title="Excluir disciplina">✕</button>
+                    <button class="btn btn-ghost btn-sm" onclick="excluirMat('${esc(m.id)}')">✕</button>
                   </div>
                 </div>
               `).join("") : `<p class="sub-nota">Nenhuma disciplina cadastrada ainda.</p>`}
@@ -2721,7 +2727,7 @@
             <form id="formHorarios">
               <div class="form-grid" style="margin-bottom:14px;">
                 <div class="field"><label>Data de Início</label><input type="text" id="hInicio" value="${esc(DATA.perfil.dataInicio)}" placeholder="DD/MM/AAAA" /></div>
-                <div class="field"><label>Data Atual</label><input type="text" id="hAtual" value="${esc(hojeBR())}" readonly title="Atualizada automaticamente" placeholder="DD/MM/AAAA" /></div>
+                <div class="field"><label>Data Atual</label><input type="text" id="hAtual" value="${esc(hojeBR())}" readonly placeholder="DD/MM/AAAA" /></div>
               </div>
               <div class="table-scroll" style="margin-bottom:14px;">
                 <table class="tb">
@@ -2910,7 +2916,7 @@
 
         return `
           <div class="ev-tutory-card">
-            <div class="ev-tutory-disc-head ${recolhida ? "" : "aberta"}" onclick="toggleDisciplinaEdital('${esc(m.id)}')" title="${recolhida ? "Clique para mostrar os tópicos" : "Clique para recolher os tópicos"}">
+            <div class="ev-tutory-disc-head ${recolhida ? "" : "aberta"}" onclick="toggleDisciplinaEdital('${esc(m.id)}')">
               <div class="ev-tutory-disc-titulo">
                 <span class="ev-seta-disc">${recolhida ? "▸" : "▾"}</span>
                 <span>↙</span>
