@@ -89,7 +89,7 @@
     }
 
     :focus-visible { outline: 2px solid var(--primaria); outline-offset: 2px; }
-    .container { max-width: 1380px; margin: 0 auto; }
+    .container { max-width: 1420px; margin: 0 auto; }
 
     /* Tela de Autenticação */
     .auth-shell {
@@ -255,23 +255,63 @@
     .btn-aviso { background: #f59e0b; color: #0f172a; }
     .btn-perigo { background: var(--des); color: #ffffff; }
 
-    .layout-grid { display: grid; grid-template-columns: 260px 1fr; gap: 18px; align-items: start; }
-    @media (max-width: 960px) { .layout-grid { grid-template-columns: 1fr; } }
+    /* Layout com Sidebar Recolhível ao Hover no Desktop */
+    .layout-grid {
+      display: grid;
+      grid-template-columns: 62px 1fr;
+      gap: 18px;
+      align-items: start;
+      position: relative;
+    }
+    .sidebar-slot {
+      position: relative;
+      width: 62px;
+      min-height: 200px;
+      z-index: 35;
+    }
+    @media (max-width: 960px) {
+      .layout-grid { grid-template-columns: 1fr; }
+      .sidebar-slot { width: 100%; min-height: auto; z-index: auto; }
+    }
     @media (max-width: 860px) { .tut-2col { grid-template-columns: 1fr !important; } }
 
     aside.menu-card {
       background: var(--card);
       border: 1px solid var(--borda);
       border-radius: 14px;
-      padding: 12px;
+      padding: 10px 8px;
       box-shadow: var(--sombra);
       position: sticky;
       top: 16px;
+      width: 58px;
       max-height: calc(100vh - 32px);
       overflow-y: auto;
+      overflow-x: hidden;
       overscroll-behavior: contain;
       scrollbar-width: thin;
       scrollbar-color: var(--input-borda) transparent;
+      transition: width 0.2s cubic-bezier(0.22, 1, 0.36, 1), padding 0.2s ease, box-shadow 0.2s ease;
+    }
+    @media (min-width: 961px) {
+      aside.menu-card:not(.expanded) .nav-label,
+      aside.menu-card:not(.expanded) .seta-menu,
+      aside.menu-card:not(.expanded) .subnav-box {
+        display: none !important;
+      }
+      aside.menu-card:not(.expanded) .nav-item {
+        justify-content: center;
+        padding: 10px 0;
+      }
+      aside.menu-card:not(.expanded) .nav-left {
+        gap: 0;
+        justify-content: center;
+      }
+      aside.menu-card.expanded {
+        width: 268px;
+        padding: 12px;
+        box-shadow: 0 14px 34px rgba(15, 23, 42, 0.18);
+        overflow-y: auto;
+      }
     }
     aside.menu-card::-webkit-scrollbar { width: 6px; }
     aside.menu-card::-webkit-scrollbar-track { background: transparent; }
@@ -285,7 +325,10 @@
     @media (max-width: 960px) {
       aside.menu-card {
         position: static;
+        width: 100%;
         max-height: 340px;
+        padding: 12px;
+        overflow-y: auto;
       }
     }
 
@@ -295,7 +338,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      padding: 9px 12px;
+      padding: 9px 11px;
       border: none;
       border-radius: 9px;
       background: transparent;
@@ -307,10 +350,12 @@
       cursor: pointer;
       transition: all 0.15s ease;
       margin-bottom: 2px;
+      white-space: nowrap;
     }
     .nav-item:hover { background: var(--fundo); color: var(--texto); }
     .nav-item.active { background: var(--primaria-suave); color: var(--primaria); font-weight: 700; }
     .nav-left { display: flex; align-items: center; gap: 10px; }
+    .nav-ico { font-size: 1rem; line-height: 1; display: inline-flex; align-items: center; justify-content: center; }
     .seta-menu { font-size: 0.72rem; opacity: 0.75; transition: transform 0.15s ease; }
 
     .subnav-box {
@@ -336,6 +381,7 @@
       border-radius: 7px;
       cursor: pointer;
       transition: background 0.15s ease, color 0.15s ease;
+      white-space: nowrap;
     }
     .subnav-btn:hover { background: var(--fundo); color: var(--texto); }
     .subnav-btn.active { background: var(--primaria-suave); color: var(--primaria); font-weight: 700; }
@@ -376,15 +422,38 @@
       gap: 16px;
       flex-wrap: wrap;
       padding: 16px 22px;
+      cursor: pointer;
+      user-select: none;
+      transition: background 0.15s ease;
+    }
+    .ev-tutory-disc-head:hover {
+      background: var(--primaria-suave);
+    }
+    .ev-tutory-disc-head.aberta {
       border-bottom: 1px solid var(--borda);
     }
     .ev-tutory-disc-titulo {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 10px;
       font-size: 0.96rem;
       font-weight: 700;
       color: var(--texto);
+    }
+    .ev-seta-disc {
+      font-size: 0.78rem;
+      color: var(--subtexto);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 18px;
+      transition: transform 0.15s ease;
+    }
+    .ev-topicos-lista {
+      display: none;
+    }
+    .ev-topicos-lista.aberta {
+      display: block;
     }
     .ev-horas-cols {
       display: flex;
@@ -875,82 +944,84 @@
     </header>
 
     <div class="layout-grid">
-      <aside class="menu-card">
-        <button class="nav-item active" data-tab="panorama" data-has-sub="false">
-          <span class="nav-left">🏠 Visão Geral</span>
-        </button>
+      <div class="sidebar-slot" id="sidebarSlot">
+        <aside class="menu-card" id="menuLateral" title="Passe o mouse para expandir o menu">
+          <button class="nav-item active" data-tab="panorama" data-has-sub="false" title="Visão Geral">
+            <span class="nav-left"><span class="nav-ico">🏠</span><span class="nav-label">Visão Geral</span></span>
+          </button>
 
-        <button class="nav-item" data-tab="metas" data-has-sub="false">
-          <span class="nav-left">📅 Metas Diárias</span>
-        </button>
+          <button class="nav-item" data-tab="metas" data-has-sub="false" title="Metas Diárias">
+            <span class="nav-left"><span class="nav-ico">📅</span><span class="nav-label">Metas Diárias</span></span>
+          </button>
 
-        <button class="nav-item" data-tab="resumo" data-has-sub="false">
-          <span class="nav-left">🗓️ Resumo da Semana</span>
-        </button>
+          <button class="nav-item" data-tab="resumo" data-has-sub="false" title="Resumo da Semana">
+            <span class="nav-left"><span class="nav-ico">🗓️</span><span class="nav-label">Resumo da Semana</span></span>
+          </button>
 
-        <button class="nav-item" data-tab="questoes" data-has-sub="true" id="navQuestoes">
-          <span class="nav-left">✔️ Questões</span>
-          <span class="seta-menu" id="setaQuestoes">▾</span>
-        </button>
-        <div class="subnav-box" id="subQuestoes">
-          <button class="subnav-btn" data-sub="analise">Análise de Questões</button>
-          <button class="subnav-btn" data-sub="lancamentos">Lançamentos de Questões</button>
-          <button class="subnav-btn" data-sub="praticar">Praticar Questões</button>
-          <button class="subnav-btn" data-sub="erradas">Questões Erradas</button>
-          <button class="subnav-btn" data-sub="simulados">Simulados</button>
-        </div>
+          <button class="nav-item" data-tab="questoes" data-has-sub="true" id="navQuestoes" title="Questões">
+            <span class="nav-left"><span class="nav-ico">✔️</span><span class="nav-label">Questões</span></span>
+            <span class="seta-menu" id="setaQuestoes">▾</span>
+          </button>
+          <div class="subnav-box" id="subQuestoes">
+            <button class="subnav-btn" data-sub="analise">Análise de Questões</button>
+            <button class="subnav-btn" data-sub="lancamentos">Lançamentos de Questões</button>
+            <button class="subnav-btn" data-sub="praticar">Praticar Questões</button>
+            <button class="subnav-btn" data-sub="erradas">Questões Erradas</button>
+            <button class="subnav-btn" data-sub="simulados">Simulados</button>
+          </div>
 
-        <button class="nav-item" data-tab="desempenho" data-has-sub="true" id="navDesempenho">
-          <span class="nav-left">📈 Meu Desempenho</span>
-          <span class="seta-menu" id="setaDesempenho">▾</span>
-        </button>
-        <div class="subnav-box" id="subDesempenho">
-          <button class="subnav-btn" data-sub="progresso">Progresso do Plano</button>
-          <button class="subnav-btn" data-sub="perfil">Perfil dos Estudos</button>
-          <button class="subnav-btn" data-sub="tempos">Tempos de Estudos</button>
-          <button class="subnav-btn" data-sub="liquidas">Horas Líquidas (cronômetro)</button>
-          <button class="subnav-btn" data-sub="performance">Sua Performance</button>
-          <button class="subnav-btn" data-sub="resultados">Resultados de Simulados</button>
-        </div>
+          <button class="nav-item" data-tab="desempenho" data-has-sub="true" id="navDesempenho" title="Meu Desempenho">
+            <span class="nav-left"><span class="nav-ico">📈</span><span class="nav-label">Meu Desempenho</span></span>
+            <span class="seta-menu" id="setaDesempenho">▾</span>
+          </button>
+          <div class="subnav-box" id="subDesempenho">
+            <button class="subnav-btn" data-sub="progresso">Progresso do Plano</button>
+            <button class="subnav-btn" data-sub="perfil">Perfil dos Estudos</button>
+            <button class="subnav-btn" data-sub="tempos">Tempos de Estudos</button>
+            <button class="subnav-btn" data-sub="liquidas">Horas Líquidas (cronômetro)</button>
+            <button class="subnav-btn" data-sub="performance">Sua Performance</button>
+            <button class="subnav-btn" data-sub="resultados">Resultados de Simulados</button>
+          </div>
 
-        <button class="nav-item" data-tab="plano" data-has-sub="true" id="navPlano">
-          <span class="nav-left">⚙️ Meu Plano</span>
-          <span class="seta-menu" id="setaPlano">▾</span>
-        </button>
-        <div class="subnav-box" id="subPlano">
-          <button class="subnav-btn" data-sub="materias">Editar Matérias</button>
-          <button class="subnav-btn" data-sub="ciclo">Editar Ciclo de Matérias</button>
-          <button class="subnav-btn" data-sub="horarios">Editar Horários</button>
-          <button class="subnav-btn" data-sub="atrasos">Replanejar Atrasos</button>
-          <button class="subnav-btn" data-sub="sinalizar">Sinalizar Assuntos já Estudados</button>
-          <button class="subnav-btn" data-sub="rever">Rever Assuntos do Plano</button>
-          <button class="subnav-btn" data-sub="pausar">Pausar Plano</button>
-          <button class="subnav-btn" data-sub="data_final">Atingir Data / Data Final</button>
-          <button class="subnav-btn" data-sub="trocar">Trocar de Plano</button>
-          <button class="subnav-btn" data-sub="reiniciar">Reiniciar o Plano</button>
-        </div>
+          <button class="nav-item" data-tab="plano" data-has-sub="true" id="navPlano" title="Meu Plano">
+            <span class="nav-left"><span class="nav-ico">⚙️</span><span class="nav-label">Meu Plano</span></span>
+            <span class="seta-menu" id="setaPlano">▾</span>
+          </button>
+          <div class="subnav-box" id="subPlano">
+            <button class="subnav-btn" data-sub="materias">Editar Matérias</button>
+            <button class="subnav-btn" data-sub="ciclo">Editar Ciclo de Matérias</button>
+            <button class="subnav-btn" data-sub="horarios">Editar Horários</button>
+            <button class="subnav-btn" data-sub="atrasos">Replanejar Atrasos</button>
+            <button class="subnav-btn" data-sub="sinalizar">Sinalizar Assuntos já Estudados</button>
+            <button class="subnav-btn" data-sub="rever">Rever Assuntos do Plano</button>
+            <button class="subnav-btn" data-sub="pausar">Pausar Plano</button>
+            <button class="subnav-btn" data-sub="data_final">Atingir Data / Data Final</button>
+            <button class="subnav-btn" data-sub="trocar">Trocar de Plano</button>
+            <button class="subnav-btn" data-sub="reiniciar">Reiniciar o Plano</button>
+          </div>
 
-        <button class="nav-item" data-tab="edital" data-has-sub="true" id="navEdital">
-          <span class="nav-left">📋 Edital do Plano</span>
-          <span class="seta-menu" id="setaEdital">▾</span>
-        </button>
-        <div class="subnav-box" id="subEdital">
-          <button class="subnav-btn" data-sub="vert">Edital Verticalizado</button>
-          <button class="subnav-btn" data-sub="lista">Edital</button>
-        </div>
+          <button class="nav-item" data-tab="edital" data-has-sub="true" id="navEdital" title="Edital do Plano">
+            <span class="nav-left"><span class="nav-ico">📋</span><span class="nav-label">Edital do Plano</span></span>
+            <span class="seta-menu" id="setaEdital">▾</span>
+          </button>
+          <div class="subnav-box" id="subEdital">
+            <button class="subnav-btn" data-sub="vert">Edital Verticalizado</button>
+            <button class="subnav-btn" data-sub="lista">Edital</button>
+          </div>
 
-        <button class="nav-item" data-tab="cadernos" data-has-sub="false">
-          <span class="nav-left">📄 Cadernos</span>
-        </button>
+          <button class="nav-item" data-tab="cadernos" data-has-sub="false" title="Cadernos">
+            <span class="nav-left"><span class="nav-ico">📄</span><span class="nav-label">Cadernos</span></span>
+          </button>
 
-        <button class="nav-item" data-tab="referencias" data-has-sub="false">
-          <span class="nav-left">🏛️ Referências</span>
-        </button>
+          <button class="nav-item" data-tab="referencias" data-has-sub="false" title="Referências">
+            <span class="nav-left"><span class="nav-ico">🏛️</span><span class="nav-label">Referências</span></span>
+          </button>
 
-        <button class="nav-item" data-tab="metodologia" data-has-sub="false">
-          <span class="nav-left">🧠 Metodologia</span>
-        </button>
-      </aside>
+          <button class="nav-item" data-tab="metodologia" data-has-sub="false" title="Metodologia">
+            <span class="nav-left"><span class="nav-ico">🧠</span><span class="nav-label">Metodologia</span></span>
+          </button>
+        </aside>
+      </div>
 
       <main id="conteudo"></main>
     </div>
@@ -1200,6 +1271,7 @@
       simulados: [],
       avisos: [],
       editalStatusManual: {},
+      editalRecolhidas: {},
       cadernos: [],
       referencias: []
     };
@@ -1296,7 +1368,8 @@
         ...clonar(VAZIO),
         ...(p || {}),
         perfil: { ...clonar(VAZIO.perfil), ...((p && p.perfil) || {}) },
-        agenda: { ...((p && p.agenda) || {}) }
+        agenda: { ...((p && p.agenda) || {}) },
+        editalRecolhidas: { ...((p && p.editalRecolhidas) || {}) }
       };
       base.materias = (base.materias || []).map(m => ({
         ...m,
@@ -1413,6 +1486,25 @@
       t.classList.add("show");
       setTimeout(() => t.classList.remove("show"), 3600);
     }
+
+    // Menu lateral: abre ao passar o mouse e fecha ao sair
+    (function configurarMenuHover() {
+      const menuEl = $("menuLateral");
+      if (!menuEl) return;
+      let timerHover = null;
+
+      menuEl.addEventListener("mouseenter", () => {
+        clearTimeout(timerHover);
+        menuEl.classList.add("expanded");
+      });
+
+      menuEl.addEventListener("mouseleave", () => {
+        clearTimeout(timerHover);
+        timerHover = setTimeout(() => {
+          menuEl.classList.remove("expanded");
+        }, 120);
+      });
+    })();
 
     function setAuthMsg(txt, tipo = "erro") {
       const el = $("authMsg");
@@ -2755,6 +2847,7 @@
     function renderEdital(box) {
       if (subEdital === "lista") return renderEditalLista(box);
 
+      DATA.editalRecolhidas = DATA.editalRecolhidas || {};
       let totGeralEstudo = 0;
       let totGeralResumo = 0;
       let totGeralRevisao = 0;
@@ -2763,6 +2856,7 @@
 
       const blocosHtml = DATA.materias.map(m => {
         const assuntos = (m.assuntos || []).filter(a => a.ativo !== false);
+        const recolhida = !!DATA.editalRecolhidas[m.id];
         let sumEstudo = 0;
         let sumResumo = 0;
         let sumRevisao = 0;
@@ -2808,8 +2902,9 @@
 
         return `
           <div class="ev-tutory-card">
-            <div class="ev-tutory-disc-head">
+            <div class="ev-tutory-disc-head ${recolhida ? "" : "aberta"}" onclick="toggleDisciplinaEdital('${esc(m.id)}')" title="${recolhida ? "Clique para mostrar os tópicos" : "Clique para recolher os tópicos"}">
               <div class="ev-tutory-disc-titulo">
+                <span class="ev-seta-disc">${recolhida ? "▸" : "▾"}</span>
                 <span>↙</span>
                 <span>${esc(m.nome)}</span>
               </div>
@@ -2832,7 +2927,7 @@
                 </div>
               </div>
             </div>
-            <div>
+            <div class="ev-topicos-lista ${recolhida ? "" : "aberta"}">
               ${linhasHtml || `<div class="ev-tutory-row"><span class="sub-nota">Nenhum assunto informado em Editar Matérias.</span></div>`}
             </div>
           </div>
@@ -3111,6 +3206,12 @@
     $("fecharCron").addEventListener("click", () => { pararCronInterval(); salvar(); $("modalCron").classList.remove("open"); render(); });
 
     // ================= FUNÇÕES GLOBAIS =================
+    window.toggleDisciplinaEdital = matId => {
+      DATA.editalRecolhidas = DATA.editalRecolhidas || {};
+      DATA.editalRecolhidas[matId] = !DATA.editalRecolhidas[matId];
+      salvar();
+      render();
+    };
     window.cronModo = modo => {
       pararCronInterval();
       cronState.livre = modo === "livre";
