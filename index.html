@@ -360,6 +360,114 @@
     }
     .sub-nota { font-size: 0.78rem; font-weight: 400; color: var(--subtexto); }
 
+    /* Edital Verticalizado estilo Tutory */
+    .ev-grupo {
+      background: var(--card);
+      border: 1px solid var(--borda);
+      border-radius: 12px;
+      margin-bottom: 14px;
+      overflow: hidden;
+      box-shadow: var(--sombra);
+    }
+    .ev-grupo-head {
+      display: grid;
+      grid-template-columns: minmax(220px, 1fr) repeat(4, minmax(96px, 118px));
+      align-items: center;
+      gap: 8px;
+      padding: 11px 14px;
+      background: var(--fundo);
+      border-bottom: 1px solid var(--borda);
+      cursor: pointer;
+      user-select: none;
+      font-size: 0.82rem;
+      font-weight: 700;
+      transition: background 0.15s;
+    }
+    .ev-grupo-head:hover { filter: brightness(0.98); }
+    .ev-grupo.collapsed .ev-grupo-body { display: none; }
+    .ev-grupo.collapsed .ev-grupo-head { border-bottom: none; }
+    .ev-disc-titulo {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--primaria);
+    }
+    .ev-seta {
+      display: inline-block;
+      font-size: 0.72rem;
+      transition: transform 0.18s ease;
+      color: var(--subtexto);
+    }
+    .ev-grupo.collapsed .ev-seta { transform: rotate(-90deg); }
+    .ev-col-head {
+      text-align: center;
+      font-size: 0.67rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.4px;
+      color: var(--subtexto);
+    }
+    .ev-row {
+      display: grid;
+      grid-template-columns: minmax(220px, 1fr) repeat(4, minmax(96px, 118px));
+      align-items: center;
+      gap: 8px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--borda);
+      font-size: 0.8rem;
+      transition: background 0.12s;
+    }
+    .ev-row:last-child { border-bottom: none; }
+    .ev-row:hover { background: var(--primaria-suave); }
+    .ev-ass-nome {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 500;
+      cursor: pointer;
+    }
+    .ev-ass-nome.feito-txt {
+      text-decoration: line-through;
+      opacity: 0.65;
+    }
+    .ev-metrica {
+      text-align: center;
+      font-size: 0.74rem;
+      font-weight: 600;
+      padding: 4px 6px;
+      border-radius: 7px;
+      background: var(--fundo);
+      border: 1px solid var(--borda);
+    }
+    .ev-metrica.ok {
+      background: var(--rec-bg);
+      color: var(--rec);
+      border-color: transparent;
+    }
+    .ev-total-box {
+      background: var(--card);
+      border: 2px solid var(--primaria);
+      border-radius: 14px;
+      padding: 14px 16px;
+      box-shadow: var(--sombra);
+      margin-top: 16px;
+    }
+    .ev-total-grid {
+      display: grid;
+      grid-template-columns: minmax(220px, 1fr) repeat(4, minmax(96px, 118px));
+      align-items: center;
+      gap: 8px;
+    }
+    @media (max-width: 780px) {
+      .ev-grupo-head, .ev-row, .ev-total-grid {
+        grid-template-columns: 1fr repeat(4, minmax(64px, 1fr));
+        gap: 5px;
+        padding: 9px 10px;
+        font-size: 0.72rem;
+      }
+      .ev-metrica { font-size: 0.67rem; padding: 3px 4px; }
+    }
+
     .dash-stats-row {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
@@ -1060,7 +1168,7 @@
     const db = getFirestore(app);
 
     let usuarioAtual = null;
-    let modoAuth = "login"; // "login" | "cadastro"
+    let modoAuth = "login";
     let timerSalvarNuvem = null;
 
     const STORAGE_PREFIX = "painel_estudos_calendario_real_v2_";
@@ -1306,6 +1414,8 @@
     let destacarEditaveisSemana = false;
     let mostrarRelatoriosRapidos = false;
     let mostrarConfigRapida = false;
+    let filtroEditalTexto = "";
+    const gruposEditalColapsados = {};
 
     const submenusAbertos = { questoes: false, desempenho: false, plano: false, edital: false };
     let cronState = { metaId: null, dateISO: null, restanteSeg: 0, rodando: false, livre: false, intervalId: null };
@@ -2649,37 +2759,208 @@
       }
     }
 
-    // ================= EDITAL / CADERNOS / REFERÊNCIAS / METODOLOGIA =================
+    // ================= EDITAL VERTICALIZADO (ESTILO TUTORY) =================
     function renderEditalLista(box) {
       box.innerHTML = `<div class="card"><h2><span>Edital</span></h2>${DATA.materias.map(m => { const a = m.assuntos || []; return `<h3 style="margin:14px 0 6px;font-size:.92rem;">${esc(m.nome)} <span class="sub-nota">(${a.filter(x => x.estudado).length}/${a.length})</span></h3><ol style="margin:0;padding-left:22px;font-size:.82rem;">${a.map(x => `<li style="${x.estudado ? "opacity:.6;text-decoration:line-through;" : ""}">${esc(x.nome)}</li>`).join("") || "<li class='sub-nota'>Sem assuntos.</li>"}</ol>`; }).join("") || vazioMsg("Adicione matérias em Meu Plano → Editar Matérias.")}</div>`;
     }
 
+    function calcularMetricasAssuntoEdital(mat, ass) {
+      const itensAss = todosItensAgenda().filter(x => (ass && x.assId === ass.id) || (!ass && x.matId === mat.id));
+      const etapasAtivas = ass ? etapasDeAssunto(mat, ass) : ["Estudo", "Resumo", "Revisao", "Exercicio"];
+
+      const estFeitos = itensAss.filter(x => x.status === "Estudo" && x.feito);
+      const estTotal = itensAss.filter(x => x.status === "Estudo");
+      const estudoOk = ass?.estudado || !etapasAtivas.includes("Estudo") || (estFeitos.length > 0 && estFeitos.length >= estTotal.length);
+      const estudoMin = estFeitos.reduce((s, x) => s + Number(x.min || 0), 0);
+      const estudoTxt = estudoOk
+        ? `✓ ${fmtHorasDec(estudoMin || totalAssunto(mat, ass))}h`
+        : `${fmtHorasDec(estudoMin)}h`;
+
+      const resFeitos = itensAss.filter(x => x.status === "Resumo" && x.feito).length;
+      const resTotal = itensAss.filter(x => x.status === "Resumo").length;
+      const resumoOk = !etapasAtivas.includes("Resumo") || resFeitos > 0;
+      const resumoTxt = !etapasAtivas.includes("Resumo")
+        ? "—"
+        : resTotal > 0 ? `${resFeitos}/${resTotal}` : (resFeitos > 0 ? `${resFeitos}x` : "0");
+
+      const revFeitas = itensAss.filter(x => x.status === "Revisao" && x.feito).length;
+      const revTotal = itensAss.filter(x => x.status === "Revisao").length;
+      const revMeta = revTotal || revDias(mat, ass).length;
+      const revisaoOk = !etapasAtivas.includes("Revisao") || (revFeitas > 0 && revFeitas >= revMeta);
+      const revisaoTxt = !etapasAtivas.includes("Revisao")
+        ? "—"
+        : `${revFeitas}/${revMeta}`;
+
+      const questAss = DATA.questoes.filter(q =>
+        String(q.disciplina || "").trim().toLowerCase() === String(mat.nome || "").trim().toLowerCase() &&
+        (!ass || String(q.assunto || "").trim().toLowerCase() === String(ass.nome || "").trim().toLowerCase())
+      );
+      const qFeitas = questAss.reduce((s, q) => s + Number(q.feitas || 0), 0);
+      const qAcertos = questAss.reduce((s, q) => s + Number(q.acertos || 0), 0);
+      const exFeitosMeta = itensAss.filter(x => x.status === "Exercicio" && x.feito).length;
+      const exTotalMeta = itensAss.filter(x => x.status === "Exercicio").length;
+      const exercicioOk = qFeitas > 0 || !etapasAtivas.includes("Exercicio") || (exFeitosMeta > 0 && exFeitosMeta >= Math.max(1, exTotalMeta));
+      const exercicioTxt = qFeitas > 0
+        ? `${qAcertos}/${qFeitas} (${Math.round((qAcertos / qFeitas) * 100)}%)`
+        : !etapasAtivas.includes("Exercicio")
+          ? "—"
+          : exTotalMeta > 0 ? `${exFeitosMeta}/${exTotalMeta}` : "0";
+
+      return {
+        estudoTxt, estudoOk, estudoMin,
+        resumoTxt, resumoOk, resFeitos,
+        revisaoTxt, revisaoOk, revFeitas,
+        exercicioTxt, exercicioOk, qFeitas, qAcertos, exFeitosMeta
+      };
+    }
+
     function renderEdital(box) {
       if (subEdital === "lista") return renderEditalLista(box);
-      const linhas = [];
-      DATA.materias.forEach(m => {
-        const ass = m.assuntos || [];
-        if (!ass.length) {
-          const k = `${m.id}__geral`;
-          linhas.push({ k, materia: m.nome, topico: "Conteúdo programático geral", status: DATA.editalStatusManual[k] || "Não iniciado" });
-        } else {
-          ass.forEach(a => {
-            const k = `${m.id}__${a.id}`;
-            linhas.push({ k, materia: m.nome, topico: a.nome, status: a.estudado ? "Concluído" : (DATA.editalStatusManual[k] || "Não iniciado") });
-          });
+
+      const termo = (filtroEditalTexto || "").trim().toLowerCase();
+      let totAssuntos = 0;
+      let totConcluidos = 0;
+      let totEstudoMin = 0;
+      let totResFeitos = 0;
+      let totRevFeitas = 0;
+      let totQFeitas = 0;
+      let totQAcertos = 0;
+      let totExFeitos = 0;
+
+      const gruposHtml = DATA.materias.map(m => {
+        const assuntosOrig = m.assuntos || [];
+        const assuntosFiltrados = termo
+          ? assuntosOrig.filter(a =>
+              String(m.nome || "").toLowerCase().includes(termo) ||
+              String(a.nome || "").toLowerCase().includes(termo)
+            )
+          : (String(m.nome || "").toLowerCase().includes(termo) ? assuntosOrig : assuntosOrig);
+
+        if (termo && !String(m.nome || "").toLowerCase().includes(termo) && assuntosFiltrados.length === 0) {
+          return "";
         }
-      });
+
+        const listaParaExibir = assuntosFiltrados.length ? assuntosFiltrados : (assuntosOrig.length ? [] : [{ id: null, nome: "Conteúdo programático geral", estudado: false, _geral: true }]);
+        if (!listaParaExibir.length) return "";
+
+        const colapsado = !!gruposEditalColapsados[m.id];
+        const concluidosMat = assuntosOrig.filter(a => a.estudado).length;
+        const pctMat = assuntosOrig.length ? Math.round((concluidosMat / assuntosOrig.length) * 100) : 0;
+
+        let matEstMin = 0, matRes = 0, matRev = 0, matQF = 0, matQA = 0, matEx = 0;
+
+        const linhasHtml = listaParaExibir.map(a => {
+          const met = calcularMetricasAssuntoEdital(m, a._geral ? null : a);
+          if (!a._geral) {
+            totAssuntos += 1;
+            if (a.estudado) totConcluidos += 1;
+          }
+          matEstMin += met.estudoMin;
+          matRes += met.resFeitos;
+          matRev += met.revFeitas;
+          matQF += met.qFeitas;
+          matQA += met.qAcertos;
+          matEx += met.exFeitosMeta;
+
+          totEstudoMin += met.estudoMin;
+          totResFeitos += met.resFeitos;
+          totRevFeitas += met.revFeitas;
+          totQFeitas += met.qFeitas;
+          totQAcertos += met.qAcertos;
+          totExFeitos += met.exFeitosMeta;
+
+          const checkedAttr = a.estudado ? "checked" : "";
+          const acaoToggle = a._geral
+            ? ""
+            : `onchange="toggleAssuntoEditalVert('${esc(m.id)}', '${esc(a.id)}', this.checked)"`;
+
+          return `
+            <div class="ev-row">
+              <label class="ev-ass-nome ${a.estudado ? "feito-txt" : ""}">
+                ${a._geral ? "•" : `<input type="checkbox" ${checkedAttr} ${acaoToggle} style="width:auto;margin:0;cursor:pointer;" />`}
+                <span>${esc(a.nome)}</span>
+              </label>
+              <div class="ev-metrica ${met.estudoOk ? "ok" : ""}">${esc(met.estudoTxt)}</div>
+              <div class="ev-metrica ${met.resumoOk ? "ok" : ""}">${esc(met.resumoTxt)}</div>
+              <div class="ev-metrica ${met.revisaoOk ? "ok" : ""}">${esc(met.revisaoTxt)}</div>
+              <div class="ev-metrica ${met.exercicioOk ? "ok" : ""}">${esc(met.exercicioTxt)}</div>
+            </div>
+          `;
+        }).join("");
+
+        return `
+          <div class="ev-grupo ${colapsado ? "collapsed" : ""}" id="evGrupo_${esc(m.id)}">
+            <div class="ev-grupo-head" onclick="toggleGrupoEdital('${esc(m.id)}')">
+              <div class="ev-disc-titulo">
+                <span class="ev-seta">▾</span>
+                <span>${esc(m.nome)}</span>
+                <span class="chip chip-prim">${pctMat}% (${concluidosMat}/${assuntosOrig.length})</span>
+              </div>
+              <div class="ev-col-head">ESTUDOS</div>
+              <div class="ev-col-head">RESUMO</div>
+              <div class="ev-col-head">REVISÃO</div>
+              <div class="ev-col-head">EXERCÍCIOS</div>
+            </div>
+            <div class="ev-grupo-body">
+              ${linhasHtml}
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      const pctGeral = totAssuntos ? Math.round((totConcluidos / totAssuntos) * 100) : 0;
+      const taxaGeralQ = totQFeitas ? ` (${Math.round((totQAcertos / totQFeitas) * 100)}%)` : "";
+
       box.innerHTML = `
         <div class="card">
-          <h2><span>Edital do Plano</span></h2>
-          <div class="table-scroll">
-            <table class="tb">
-              <thead><tr><th>Disciplina</th><th>Assunto</th><th>Status</th></tr></thead>
-              <tbody>${linhas.length ? linhas.map(e => `<tr><td><strong>${esc(e.materia)}</strong></td><td>${esc(e.topico)}</td><td><select onchange="mudarStatusEdital('${esc(e.k)}', this.value)"><option ${e.status==="Não iniciado"?"selected":""}>Não iniciado</option><option ${e.status==="Em andamento"?"selected":""}>Em andamento</option><option ${e.status==="Concluído"?"selected":""}>Concluído</option></select></td></tr>`).join("") : `<tr><td colspan="3" class="sub-nota">Adicione matérias e assuntos em Meu Plano.</td></tr>`}</tbody>
-            </table>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px;">
+            <div>
+              <h2 style="margin:0;"><span>📋 Edital Verticalizado</span></h2>
+              <p class="sub-nota" style="margin:2px 0 0;">Agrupado por disciplina · Progresso geral: <strong>${pctGeral}%</strong> (${totConcluidos}/${totAssuntos} assuntos)</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <button type="button" class="btn btn-ghost btn-sm" id="btnExpandirTodos">Expandir tudo</button>
+              <button type="button" class="btn btn-ghost btn-sm" id="btnColapsarTodos">Recolher tudo</button>
+            </div>
+          </div>
+          <input type="text" id="inpFiltroEdital" value="${esc(filtroEditalTexto)}" placeholder="Filtrar disciplina ou assunto no edital verticalizado..." />
+        </div>
+
+        ${gruposHtml || `<div class="card"><p class="sub-nota" style="margin:0;">Nenhuma disciplina ou assunto encontrado. Cadastre matérias e assuntos em <strong>Meu Plano → Editar Matérias</strong>.</p></div>`}
+
+        <div class="ev-total-box">
+          <div class="ev-total-grid">
+            <div>
+              <strong style="font-size:0.9rem;color:var(--primaria);">TOTAL DO PLANO</strong>
+              <div class="sub-nota">${totConcluidos} de ${totAssuntos} assuntos concluídos (${pctGeral}%)</div>
+            </div>
+            <div class="ev-metrica ok"><strong>${fmtHorasDec(totEstudoMin)}h</strong></div>
+            <div class="ev-metrica ${totResFeitos > 0 ? "ok" : ""}"><strong>${totResFeitos}</strong></div>
+            <div class="ev-metrica ${totRevFeitas > 0 ? "ok" : ""}"><strong>${totRevFeitas}</strong></div>
+            <div class="ev-metrica ${totQFeitas > 0 || totExFeitos > 0 ? "ok" : ""}"><strong>${totQFeitas > 0 ? `${totQAcertos}/${totQFeitas}${taxaGeralQ}` : totExFeitos}</strong></div>
           </div>
         </div>
       `;
+
+      $("inpFiltroEdital").addEventListener("input", e => {
+        filtroEditalTexto = e.target.value;
+        renderEdital(box);
+        const inp = $("inpFiltroEdital");
+        if (inp) {
+          inp.focus();
+          inp.setSelectionRange(inp.value.length, inp.value.length);
+        }
+      });
+
+      $("btnExpandirTodos").addEventListener("click", () => {
+        DATA.materias.forEach(m => { gruposEditalColapsados[m.id] = false; });
+        renderEdital(box);
+      });
+
+      $("btnColapsarTodos").addEventListener("click", () => {
+        DATA.materias.forEach(m => { gruposEditalColapsados[m.id] = true; });
+        renderEdital(box);
+      });
     }
 
     function renderCadernos(box) {
@@ -3032,6 +3313,20 @@
 
     window.excluirQuestao = id => { DATA.questoes = DATA.questoes.filter(q => q.id !== id); salvar(); render(); };
     window.mudarStatusEdital = (k, st) => { DATA.editalStatusManual[k] = st; salvar(); };
+    window.toggleGrupoEdital = matId => {
+      gruposEditalColapsados[matId] = !gruposEditalColapsados[matId];
+      const el = $(`evGrupo_${matId}`);
+      if (el) el.classList.toggle("collapsed", !!gruposEditalColapsados[matId]);
+    };
+    window.toggleAssuntoEditalVert = (matId, assId, checked) => {
+      const ass = DATA.materias.find(m => m.id === matId)?.assuntos?.find(a => a.id === assId);
+      if (!ass) return;
+      ass.estudado = checked;
+      if (checked && !ass.concluidoEm) ass.concluidoEm = hojeISO();
+      if (!checked) delete ass.concluidoEm;
+      sincronizarEstado({ regenerar: true });
+      render();
+    };
   </script>
 </body>
 </html>
