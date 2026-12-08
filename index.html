@@ -1674,10 +1674,16 @@
       if ($("hdrUsuarioCloud") && usuarioAtual) {
         $("hdrUsuarioCloud").textContent = `☁️ ${usuarioAtual.email}`;
       }
-      const nomeTxt = DATA.perfil.nome ? `Oi, ${DATA.perfil.nome}` : "Aluno(a)";
+      const subHeaderGeral = $("subHeaderGeral");
+      if (subHeaderGeral) {
+        subHeaderGeral.style.display = abaAtiva === "panorama" ? "" : "none";
+      }
+
+      const nomeCadastrado = (DATA.perfil.nome || usuarioAtual?.displayName || "").trim();
+      const nomeTxt = nomeCadastrado ? `Oi, ${nomeCadastrado}` : "";
       const planoTxt = DATA.perfil.planoNome ? ` · Plano: ${DATA.perfil.planoNome}` : "";
       const fimTxt = DATA.perfil.dataTermino ? ` · Término previsto: ${DATA.perfil.dataTermino}` : "";
-      $("subInfo").textContent = `${nomeTxt}${planoTxt}${fimTxt}`;
+      $("subInfo").textContent = `${nomeTxt}${planoTxt}${fimTxt}`.replace(/^ · /, "");
     }
 
     const body = document.body;
