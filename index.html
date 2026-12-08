@@ -785,7 +785,6 @@
         <button type="button" class="btn btn-ghost" id="btnImportar">Importar</button>
         <input type="file" id="arqImportar" accept=".json" hidden />
         <button type="button" class="btn btn-ghost" id="btnSairConta">Sair</button>
-        <button type="button" class="btn btn-perigo" id="btnLimparTudo">Limpar Tudo</button>
       </div>
     </header>
 
@@ -1703,18 +1702,6 @@
       });
     });
 
-    $("btnLimparTudo").addEventListener("click", () => {
-      if (confirm("Apagar todos os dados desta conta e deixar o painel em branco?")) {
-        DATA = clonar(VAZIO);
-        DATA.diaSelecionadoISO = hojeISO();
-        materiaPersonalizandoId = null;
-        if (usuarioAtual) salvarCacheLocal(usuarioAtual.uid, DATA);
-        salvar();
-        render();
-        mostrarToast("Dados limpos e sincronizados.");
-      }
-    });
-
     $("btnAbrirConquistas").addEventListener("click", () => {
       $("listaConquistas").innerHTML = CONQUISTAS.map(c => {
         const ok = c.check(DATA);
@@ -2481,6 +2468,7 @@
                     <button class="btn btn-primario btn-sm" onclick="addAssuntoMat('${esc(m.id)}')">+ Assunto</button>
                     <button class="btn btn-primario btn-sm" onclick="abrirPersonalizarMat('${esc(m.id)}')">Personalizar</button>
                     <button class="btn btn-ghost btn-sm" onclick="toggleAtivaMat('${esc(m.id)}')">${m.ativa !== false ? "Remover" : "Incluir"}</button>
+                    <button class="btn btn-ghost btn-sm" onclick="excluirMat('${esc(m.id)}')" title="Excluir disciplina">✕</button>
                   </div>
                 </div>
               `).join("") : `<p class="sub-nota">Nenhuma disciplina cadastrada ainda.</p>`}
@@ -3002,6 +2990,19 @@
     };
     window.removerAssunto = (matId, assId) => { const mat = DATA.materias.find(m => m.id === matId); if (!mat) return; mat.assuntos = (mat.assuntos || []).filter(a => a.id !== assId); sincronizarEstado({ regenerar: true }); render(); };
     window.toggleAtivaMat = matId => { const mat = DATA.materias.find(m => m.id === matId); if (!mat) return; mat.ativa = mat.ativa === false ? true : false; sincronizarEstado({ regenerar: true }); render(); };
+    window.excluirMat = matId => {
+      if (!confirm("Excluir esta disciplina do plano?")) return;
+      if (materiaPersonalizandoId === matId) materiaPersonalizandoId = null;
+      DATA.materias = DATA.materias.filter(m => m.id !== matId);
+      DATA.ciclo = DATA.ciclo.filter(id => id !== matId);
+      Object.keys(DATA.agenda).forEach(dt => {
+        DATA.agenda[dt] = (DATA.agenda[dt] || []).filter(x => x.matId !== matId);
+        if (!DATA.agenda[dt].length) delete DATA.agenda[dt];
+      });
+      sincronizarEstado({ regenerar: true });
+      render();
+      mostrarToast("Disciplina excluída.");
+    };
     window.moverCiclo = (idx, dir) => { const n = idx + dir; if (n < 0 || n >= DATA.ciclo.length) return; const [it] = DATA.ciclo.splice(idx, 1); DATA.ciclo.splice(n, 0, it); sincronizarEstado({ regenerar: true }); render(); };
     window.removerCiclo = idx => { DATA.ciclo.splice(idx, 1); sincronizarEstado({ regenerar: true }); render(); };
 
