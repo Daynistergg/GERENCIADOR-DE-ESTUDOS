@@ -2315,7 +2315,7 @@ function diasSemanaDomSab(dataRefISO) {
                 const vazios = Math.max(0, maxItens - itens.length);
                 const ehAnterior = dtISO < hojeISO();
                 return `
-                  <div class="dia-col resumo-somente-leitura">
+                 <div class="dia-col resumo-grade-arraste" ondragover="event.preventDefault()" ondrop="window.soltarBloco('${dtISO}')">
                     <div class="dia-head" ${dtISO === hojeISO() ? 'style="outline:2px solid var(--primaria);outline-offset:2px;"' : ""}>
                       <span class="dia-nome">${esc(NOMES_DIAS[dIdx])}</span>
                       <span class="dia-data">${esc(isoParaBR(dtISO))}</span>
@@ -2327,19 +2327,21 @@ function diasSemanaDomSab(dataRefISO) {
                       const rotuloStatus = cumprido
                         ? "Cumprido"
                         : atrasado
-                          ? "Atrasado"
-                          : (stBase === "Exercicio" ? "Exercício" : stBase === "Revisao" ? "Revisão" : stBase);
-                      const classeStatus = cumprido ? "Cumprido" : atrasado ? "Atrasado" : stBase;
-                      return `
-                        <div class="bloco-aula st-${esc(classeStatus)} ${cumprido ? "resumo-card-cumprido" : ""}">
-                          <div>
-                            <strong class="resumo-titulo-txt">${esc(it.disc)}</strong>
-                            <span class="bloco-ass resumo-aula-txt">${esc(it.ass)}</span>
-                            <span class="bloco-tipo">${esc(rotuloStatus)}</span>
-                          </div>
-                          <span class="pill-mins">${Number(it.min || 0)} mins</span>
-                        </div>
-                      `;
+                      ? "Atrasado"
+                      : (stBase === "Exercicio" ? "Exercício" : stBase === "Revisao" ? "Revisão" : stBase);
+                  const classeStatus = cumprido ? "Cumprido" : atrasado ? "Atrasado" : stBase;
+                  const editavel = !cumprido && dtISO >= hojeISO();
+                  const idxBloco = itens.indexOf(it);
+                  return `
+                    <div class="bloco-aula st-${esc(classeStatus)} ${destacarEditaveisSemana && editavel ? "editavel-destaque" : ""} ${cumprido ? "resumo-card-cumprido" : ""}" draggable="${editavel ? "true" : "false"}" ondragstart="window.pegarBloco('${dtISO}', ${idxBloco})">
+                      <div>
+                        <strong class="resumo-titulo-txt">${esc(it.disc)}</strong>
+                        <span class="bloco-ass resumo-aula-txt">${esc(it.ass)}</span>
+                        <span class="bloco-tipo">${esc(rotuloStatus)}</span>
+                      </div>
+                      <span class="pill-mins">${Number(it.min || 0)} mins</span>
+                    </div>
+                  `;
                     }).join("")}
                     ${Array.from({ length: vazios }, () => `<div class="slot-vazio"></div>`).join("")}
                   </div>
