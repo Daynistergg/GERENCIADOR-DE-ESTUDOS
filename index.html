@@ -4642,6 +4642,10 @@
       render();
       mostrarToast("Lançamento removido.");
     };
+      window.filtrarSimResultados = nome => {
+      DATA.simFiltroNome = nome || "TODOS";
+      render();
+    };
   </script>
 </body>
 </html>
