@@ -2292,48 +2292,98 @@
           });
         }
       } else if (subQuestoes === "lancamentos") {
+        const materiasCad = (DATA.materias || []).filter(m => m.ativa !== false);
+        const discEscolhidaPadrao = DATA.lancQuestDisc && materiasCad.some(m => m.nome === DATA.lancQuestDisc)
+          ? DATA.lancQuestDisc
+          : (materiasCad[0]?.nome || "");
+        const matAtualObj = materiasCad.find(m => m.nome === discEscolhidaPadrao) || materiasCad[0] || null;
+        const assuntosDaMat = (matAtualObj?.assuntos || []).filter(a => a.ativo !== false);
+        const assuntoEscolhidoPadrao = DATA.lancQuestAssunto && assuntosDaMat.some(a => a.nome === DATA.lancQuestAssunto)
+          ? DATA.lancQuestAssunto
+          : (assuntosDaMat[0]?.nome || "");
+
+        const lancamentosNorm = (Array.isArray(DATA.questoes) ? DATA.questoes : []).map((q, idx) => ({
+          ...lerQuestaoItem(q),
+          idxOriginal: idx
+        }));
+
         box.innerHTML = `
           <div class="card">
             <h2><span>Cadastrar Questão</span></h2>
-            <form id="formQ" class="form-grid">
-              <div class="field">
-                <label>Disciplina</label>
-                <input type="text" id="qDisc" list="listaDiscQuestoes" required />
-                <datalist id="listaDiscQuestoes">${opcoesDisc.map(n => `<option value="${esc(n)}"></option>`).join("")}</datalist>
+            <p class="sub-nota" style="margin:-4px 0 14px;">Disciplinas e assuntos sincronizados com <strong>Editar Matérias</strong>.</p>
+            ${materiasCad.length ? `
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;align-items:end;">
+                <div>
+                  <label class="sub-nota" for="selLancDisc" style="display:block;font-weight:700;margin-bottom:5px;">Disciplina</label>
+                  <select id="selLancDisc" onchange="atualizarAssuntosLancQuestao(this.value)" style="width:100%;">
+                    ${materiasCad.map(m => `<option value="${esc(m.nome)}" ${m.nome === discEscolhidaPadrao ? "selected" : ""}>${esc(m.nome)}</option>`).join("")}
+                  </select>
+                </div>
+
+                <div>
+                  <label class="sub-nota" for="selLancAssunto" style="display:block;font-weight:700;margin-bottom:5px;">Assunto</label>
+                  <select id="selLancAssunto" onchange="DATA.lancQuestAssunto = this.value;" style="width:100%;">
+                    ${assuntosDaMat.length
+                      ? assuntosDaMat.map(a => `<option value="${esc(a.nome)}" ${a.nome === assuntoEscolhidoPadrao ? "selected" : ""}>${esc(a.nome)}</option>`).join("")
+                      : `<option value="Geral">Geral (sem assuntos cadastrados)</option>`
+                    }
+                  </select>
+                </div>
+
+                <div>
+                  <label class="sub-nota" for="inpLancData" style="display:block;font-weight:700;margin-bottom:5px;">Data</label>
+                  <input type="date" id="inpLancData" value="${esc(hojeISO())}" style="width:100%;" />
+                </div>
+
+                <div>
+                  <label class="sub-nota" for="inpLancFeitas" style="display:block;font-weight:700;margin-bottom:5px;">Feitas</label>
+                  <input type="number" id="inpLancFeitas" min="1" step="1" placeholder="Ex.: 20" style="width:100%;" />
+                </div>
+
+                <div>
+                  <label class="sub-nota" for="inpLancAcertos" style="display:block;font-weight:700;margin-bottom:5px;">Acertos</label>
+                  <input type="number" id="inpLancAcertos" min="0" step="1" placeholder="Ex.: 16" style="width:100%;" />
+                </div>
               </div>
-              <div class="field"><label>Assunto</label><input type="text" id="qAss" required /></div>
-              <div class="field"><label>Data</label><input type="text" id="qData" value="${hojeBR()}" placeholder="DD/MM/AAAA" /></div>
-              <div class="field"><label>Feitas</label><input type="number" id="qFeitas" min="1" required /></div>
-              <div class="field"><label>Acertos</label><input type="number" id="qAc" min="0" required /></div>
-              <div><button class="btn btn-primario" type="submit" style="width:100%;">+ Cadastrar</button></div>
-            </form>
+
+              <div style="margin-top:14px;">
+                <button type="button" class="btn btn-primario" onclick="salvarLancamentoQuestaoSinc()">+ Cadastrar</button>
+              </div>
+            ` : vazioMsg("Cadastre disciplinas e assuntos em Meu Plano → Editar Matérias para lançar questões.")}
           </div>
+
           <div class="card">
             <h2><span>Lançamentos</span></h2>
             <div class="table-scroll">
               <table class="tb">
-                <thead><tr><th>Disciplina</th><th>Assunto</th><th>Feitas</th><th>Acertos</th><th>%</th><th>Ação</th></tr></thead>
+                <thead>
+                  <tr>
+                    <th>Disciplina</th>
+                    <th>Assunto</th>
+                    <th>Data</th>
+                    <th>Feitas</th>
+                    <th>Acertos</th>
+                    <th>%</th>
+                    <th>Ação</th>
+                  </tr>
+                </thead>
                 <tbody>
-                  ${DATA.questoes.length ? DATA.questoes.map(q => {
-                    const pct = q.feitas ? ((q.acertos / q.feitas) * 100).toFixed(2).replace(".", ",") : "0,00";
-                    return `<tr><td>${esc(q.disciplina)}</td><td>${esc(q.assunto)}</td><td>${q.feitas}</td><td>${q.acertos}</td><td><strong>${pct}%</strong></td><td><button class="btn btn-ghost btn-sm" onclick="excluirQuestao('${esc(q.id)}')">✕</button></td></tr>`;
-                  }).join("") : `<tr><td colspan="6" class="sub-nota">Sem lançamentos.</td></tr>`}
+                  ${lancamentosNorm.length ? lancamentosNorm.slice().reverse().map(item => `
+                    <tr>
+                      <td><strong>${esc(item.disc)}</strong></td>
+                      <td>${esc(item.assunto)}</td>
+                      <td>${esc(isoParaBR(item.dataISO))}</td>
+                      <td>${item.total}</td>
+                      <td>${item.acertos}</td>
+                      <td><strong>${item.pct.toFixed(1).replace(".", ",")}%</strong></td>
+                      <td><button type="button" class="btn btn-ghost btn-sm" onclick="excluirLancamentoQuestao(${item.idxOriginal})">✕</button></td>
+                    </tr>
+                  `).join("") : `<tr><td colspan="7" class="sub-nota">Nenhuma questão lançada ainda.</td></tr>`}
                 </tbody>
               </table>
             </div>
           </div>
         `;
-        $("formQ").addEventListener("submit", (ev) => {
-          ev.preventDefault();
-          const feitas = Number($("qFeitas").value);
-          const acertos = Number($("qAc").value);
-          if (acertos > feitas) return mostrarToast("Acertos não podem ser maiores que as feitas.");
-          DATA.questoes.unshift({ id: "q_" + Date.now(), disciplina: $("qDisc").value.trim(), assunto: $("qAss").value.trim(), data: $("qData").value.trim(), feitas, acertos });
-          DATA.perfil.xp += acertos * 2;
-          salvar();
-          render();
-          mostrarToast("Questões registradas!");
-        });
       } else if (subQuestoes === "simulados") {
         box.innerHTML = `<div class="card"><h2><span>Cadastrar Simulado</span></h2><form id="formSim" class="form-grid"><div class="field"><label>Nome</label><input id="sNome" required></div><div class="field"><label>Data</label><input id="sData" value="${hojeBR()}"></div><div class="field"><label>Acertos</label><input type="number" id="sAc" min="0" required></div><div class="field"><label>Total</label><input type="number" id="sTot" min="1" required></div><div><button class="btn btn-primario" type="submit" style="width:100%;">+ Cadastrar</button></div></form></div>
           <div class="card"><h2><span>Simulados</span></h2>${DATA.simulados.map((s, i) => `<div class="ciclo-item" style="margin-bottom:6px;"><span>${esc(s.nome)} — ${esc(s.data)}: <strong>${s.acertos}/${s.total} (${Math.round((s.acertos / Math.max(1, s.total)) * 100)}%)</strong></span><button class="btn btn-ghost btn-sm" onclick="delItem('simulados',${i})">✕</button></div>`).join("") || vazioMsg("Nenhum simulado.")}</div>`;
@@ -2368,6 +2418,19 @@
       { key: "Revisao", label: "Revisão", titSecao: "Desempenho de Revisão", subSecao: "Confira abaixo o seu progresso em revisões nas matérias do seu plano de estudos", geralLbl: "Progresso Geral de Revisão" },
       { key: "Exercicio", label: "Exercício", titSecao: "Desempenho de Exercícios", subSecao: "Confira abaixo o seu progresso em exercícios nas matérias do seu plano de estudos", geralLbl: "Progresso Geral de Exercícios" }
     ];
+
+    function lerQuestaoItem(q) {
+      const item = q || {};
+      const disc = String(item.disc || item.disciplina || item.materia || "Sem disciplina").trim() || "Sem disciplina";
+      const assunto = String(item.assunto || item.ass || item.tema || "Geral").trim() || "Geral";
+      const dataISO = String(item.data || item.date || hojeISO()).trim();
+      const feitasRaw = item.total !== undefined ? item.total : (item.feitas !== undefined ? item.feitas : item.qtd);
+      const total = Math.max(0, Number(feitasRaw || 0));
+      const acertos = Math.max(0, Number(item.acertos !== undefined ? item.acertos : (item.certas || 0)));
+      const erros = Math.max(0, total - acertos);
+      const pct = total > 0 ? ((acertos / total) * 100) : 0;
+      return { raw: item, disc, assunto, dataISO, total, acertos, erros, pct };
+    }
 
     function renderDesempenho(box) {
       if (subDesempenho === "progresso") {
@@ -3153,16 +3216,20 @@
         `;
       } else if (subDesempenho === "performance") {
         DATA.perfFiltroDisc = DATA.perfFiltroDisc || "TODAS";
-        const questoesAll = Array.isArray(DATA.questoes) ? DATA.questoes : [];
-        const discsPerf = [...new Set(questoesAll.map(q => q.disc || "Sem disciplina"))].sort((a, b) => a.localeCompare(b, "pt-BR"));
+        const questoesAll = (Array.isArray(DATA.questoes) ? DATA.questoes : []).map(lerQuestaoItem);
+        const discsPerf = [...new Set([
+          ...questoesAll.map(q => q.disc),
+          ...(DATA.materias || []).map(m => m.nome).filter(Boolean)
+        ])].sort((a, b) => a.localeCompare(b, "pt-BR"));
+
         const discAtiva = DATA.perfFiltroDisc === "TODAS" || discsPerf.includes(DATA.perfFiltroDisc) ? DATA.perfFiltroDisc : "TODAS";
 
         const qs = discAtiva === "TODAS"
           ? questoesAll
-          : questoesAll.filter(q => (q.disc || "Sem disciplina") === discAtiva);
+          : questoesAll.filter(q => q.disc === discAtiva);
 
-        const totalQ = qs.reduce((s, q) => s + Number(q.total || 0), 0);
-        const totalA = qs.reduce((s, q) => s + Number(q.acertos || 0), 0);
+        const totalQ = qs.reduce((s, q) => s + q.total, 0);
+        const totalA = qs.reduce((s, q) => s + q.acertos, 0);
         const totalE = Math.max(0, totalQ - totalA);
         const taxaPct = totalQ > 0 ? ((totalA / totalQ) * 100) : 0;
         const erroPct = totalQ > 0 ? ((totalE / totalQ) * 100) : 0;
@@ -3174,14 +3241,13 @@
 
         const mapaDisc = {};
         questoesAll.forEach(q => {
-          const dNome = q.disc || "Sem disciplina";
-          if (!mapaDisc[dNome]) mapaDisc[dNome] = { disc: dNome, total: 0, acertos: 0, erros: 0, registros: 0 };
-          const qTot = Number(q.total || 0);
-          const qAce = Number(q.acertos || 0);
-          mapaDisc[dNome].total += qTot;
-          mapaDisc[dNome].acertos += qAce;
-          mapaDisc[dNome].erros += Math.max(0, qTot - qAce);
-          mapaDisc[dNome].registros += 1;
+          if (!mapaDisc[q.disc]) {
+            mapaDisc[q.disc] = { disc: q.disc, total: 0, acertos: 0, erros: 0, registros: 0 };
+          }
+          mapaDisc[q.disc].total += q.total;
+          mapaDisc[q.disc].acertos += q.acertos;
+          mapaDisc[q.disc].erros += q.erros;
+          mapaDisc[q.disc].registros += 1;
         });
 
         const rankingPerf = Object.values(mapaDisc)
@@ -4306,6 +4372,61 @@
     window.filtrarPerfDisciplina = disc => {
       DATA.perfFiltroDisc = disc || "TODAS";
       render();
+    };
+    window.atualizarAssuntosLancQuestao = discNome => {
+      DATA.lancQuestDisc = discNome || "";
+      const matObj = (DATA.materias || []).find(m => m.nome === DATA.lancQuestDisc);
+      const primeiroAss = (matObj?.assuntos || []).find(a => a.ativo !== false);
+      DATA.lancQuestAssunto = primeiroAss ? primeiroAss.nome : "Geral";
+      render();
+    };
+
+    window.salvarLancamentoQuestaoSinc = () => {
+      const disc = ($("selLancDisc")?.value || DATA.lancQuestDisc || "").trim();
+      const assunto = ($("selLancAssunto")?.value || DATA.lancQuestAssunto || "Geral").trim();
+      const dataVal = ($("inpLancData")?.value || hojeISO()).trim();
+      const feitas = Number($("inpLancFeitas")?.value || 0);
+      const acertos = Number($("inpLancAcertos")?.value || 0);
+
+      if (!disc) {
+        mostrarToast("Selecione uma disciplina cadastrada.");
+        return;
+      }
+      if (!Number.isFinite(feitas) || feitas <= 0) {
+        mostrarToast("Informe a quantidade de questões feitas.");
+        return;
+      }
+      if (!Number.isFinite(acertos) || acertos < 0 || acertos > feitas) {
+        mostrarToast("A quantidade de acertos deve ficar entre 0 e o total de feitas.");
+        return;
+      }
+
+      DATA.questoes = Array.isArray(DATA.questoes) ? DATA.questoes : [];
+      DATA.questoes.push({
+        id: "q_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        disc,
+        disciplina: disc,
+        assunto,
+        data: dataVal,
+        date: dataVal,
+        total: feitas,
+        feitas: feitas,
+        acertos: acertos
+      });
+
+      DATA.lancQuestDisc = disc;
+      DATA.lancQuestAssunto = assunto;
+      salvar();
+      render();
+      mostrarToast("Questões lançadas e sincronizadas com Sua Performance!");
+    };
+
+    window.excluirLancamentoQuestao = idx => {
+      if (!Array.isArray(DATA.questoes)) return;
+      DATA.questoes.splice(idx, 1);
+      salvar();
+      render();
+      mostrarToast("Lançamento removido.");
     };
   </script>
 </body>
