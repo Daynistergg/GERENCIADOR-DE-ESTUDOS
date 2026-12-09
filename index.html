@@ -2540,23 +2540,14 @@
               ${DATA.materias.length ? DATA.materias.map(m => `
                 <div class="materia-card">
                   <div>
-                    <div class="badges-linha">
-                      <span class="chip ${m.ativa !== false ? "chip-ok" : ""}">${m.ativa !== false ? "Ativa" : "Removida"}</span>
-                      <span class="chip">Velocidade: ${esc(velDe(m.velocidade))}</span>
-                      <span class="chip">Assuntos: ${(m.assuntos || []).length}</span>
-                    </div>
-                    <h3 style="margin:0 0 4px;">${esc(m.nome)}</h3>
-                    <p class="sub-nota" style="margin:0;">Modalidades: ${esc(m.modalidades || "estudo, revisão, exercício")}</p>
-                    <div class="assuntos-preview">
-                      ${(m.assuntos || []).map(a => `<span class="assunto-tag">${a.estudado ? "✓" : (a.ativo === false ? "○" : "•")} ${esc(a.nome)}<button type="button" onclick="removerAssunto('${esc(m.id)}','${esc(a.id)}')">✕</button></span>`).join("")}
-                    </div>
+                    <h3 style="margin:0 0 8px;">${esc(m.nome)}</h3>
+                    <p class="sub-nota" style="margin:0 0 3px;">Velocidade de estudo: <strong>${esc(velDe(m.velocidade))}</strong></p>
+                    <p class="sub-nota" style="margin:0 0 3px;">Assuntos: <strong>${(m.assuntos || []).length}</strong></p>
+                    <p class="sub-nota" style="margin:0;">Modalidades: <strong>${esc(m.modalidades || "estudo, revisão, exercício")}</strong></p>
                   </div>
                   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-                    <input type="text" id="assInput_${esc(m.id)}" placeholder="Novo assunto..." style="flex:1;min-width:140px;" />
-                    <button class="btn btn-primario btn-sm" onclick="addAssuntoMat('${esc(m.id)}')">+ Assunto</button>
                     <button class="btn btn-primario btn-sm" onclick="abrirPersonalizarMat('${esc(m.id)}')">Personalizar</button>
-                    <button class="btn btn-ghost btn-sm" onclick="toggleAtivaMat('${esc(m.id)}')">${m.ativa !== false ? "Remover" : "Incluir"}</button>
-                    <button class="btn btn-ghost btn-sm" onclick="excluirMat('${esc(m.id)}')">✕</button>
+                    <button class="btn btn-perigo btn-sm" onclick="excluirMat('${esc(m.id)}')">Remover</button>
                   </div>
                 </div>
               `).join("") : `<p class="sub-nota">Nenhuma disciplina cadastrada ainda.</p>`}
