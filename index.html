@@ -796,6 +796,29 @@
     .perf-disc-pct { font-weight: 800; font-size: 0.82rem; padding: 3px 9px; border-radius: 999px; background: var(--primaria-suave); color: var(--primaria); }
     body.dark .perf-disc-pct { color: #93c5fd; }
     .perf-disc-rodape { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 0.75rem; color: var(--texto-2); margin-top: 6px; }
+    .sim-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 16px; }
+    .sim-kpi { background: var(--card); border: 1px solid var(--borda); border-radius: 14px; padding: 16px 18px; box-shadow: var(--sombra); display: flex; flex-direction: column; gap: 4px; }
+    .sim-kpi span { font-size: 0.78rem; font-weight: 600; color: var(--texto-2); }
+    .sim-kpi strong { font-size: 1.55rem; font-weight: 800; color: var(--primaria); line-height: 1.15; }
+    body.dark .sim-kpi strong { color: #93c5fd; }
+    .sim-kpi.acerto strong { color: #10b981; }
+    body.dark .sim-kpi.acerto strong { color: #34d399; }
+    .sim-kpi.destaque strong { color: #f59e0b; }
+    body.dark .sim-kpi.destaque strong { color: #fbbf24; }
+    .sim-kpi small { font-size: 0.74rem; color: var(--texto-2); }
+
+    .sim-grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 16px; }
+    .sim-evolucao-area { display: flex; align-items: flex-end; gap: 12px; height: 215px; padding: 20px 8px 10px; border-bottom: 1px solid var(--borda); overflow-x: auto; }
+    .sim-col-item { flex: 1; min-width: 68px; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; }
+    .sim-col-pct { font-size: 0.74rem; font-weight: 800; color: var(--texto); white-space: nowrap; }
+    .sim-col-trilho { width: 100%; max-width: 34px; height: 135px; background: var(--fundo); border: 1px solid var(--borda); border-radius: 9px; display: flex; align-items: flex-end; padding: 3px; overflow: hidden; }
+    .sim-col-barra { width: 100%; border-radius: 6px; transition: height 0.25s ease; min-height: 6px; }
+    .sim-col-nome { font-size: 0.68rem; font-weight: 700; color: var(--texto-2); max-width: 82px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
+
+    .sim-item-card { padding: 12px 14px; border-radius: 12px; border: 1px solid var(--borda); background: var(--card-2); margin-bottom: 10px; }
+    .sim-item-card:last-child { margin-bottom: 0; }
+    .sim-item-topo { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 7px; font-size: 0.86rem; }
+    .sim-item-rodape { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 0.75rem; color: var(--texto-2); margin-top: 6px; }
   </style>
 </head>
 <body data-accent="royal">
@@ -3418,9 +3441,200 @@
             </div>
           </div>
         `;
-      } else {
-        box.innerHTML = `<div class="card"><h2><span>Resultados de Simulados</span></h2>${DATA.simulados.length ? DATA.simulados.map(s => barra(`${s.nome} (${s.data})`, (s.acertos / Math.max(1, s.total)) * 100, `${s.acertos}/${s.total}`)).join("") : vazioMsg("Cadastre simulados em Questões → Simulados.")}</div>`;
-      }
+      } else if (subDesempenho === "resultados") {
+        DATA.simFiltroNome = DATA.simFiltroNome || "TODOS";
+
+        const lerSimuladoItem = (s, idx) => {
+          const item = s || {};
+          const nome = String(item.nome || item.titulo || `Simulado #${idx + 1}`).trim();
+          const dataRaw = String(item.data || item.date || hojeISO()).trim();
+          const total = Math.max(0, Number(item.total !== undefined ? item.total : (item.questoes || 0)));
+          const acertos = Math.max(0, Number(item.acertos !== undefined ? item.acertos : (item.certas || 0)));
+          const erros = Math.max(0, total - acertos);
+          const pct = total > 0 ? ((acertos / total) * 100) : 0;
+          return { raw: item, idx, nome, dataRaw, total, acertos, erros, pct };
+        };
+
+        const simsAll = (Array.isArray(DATA.simulados) ? DATA.simulados : []).map(lerSimuladoItem);
+        const nomesUnicos = [...new Set(simsAll.map(s => s.nome))].sort((a, b) => a.localeCompare(b, "pt-BR"));
+        const filtroAtivo = DATA.simFiltroNome === "TODOS" || nomesUnicos.includes(DATA.simFiltroNome) ? DATA.simFiltroNome : "TODOS";
+
+        const sims = filtroAtivo === "TODOS"
+          ? simsAll
+          : simsAll.filter(s => s.nome === filtroAtivo);
+
+        const qtdSims = sims.length;
+        const totalQSim = sims.reduce((acc, s) => acc + s.total, 0);
+        const totalASim = sims.reduce((acc, s) => acc + s.acertos, 0);
+        const totalESim = Math.max(0, totalQSim - totalASim);
+        const mediaAproveitamento = totalQSim > 0 ? ((totalASim / totalQSim) * 100) : 0;
+        const erroGeralSim = totalQSim > 0 ? ((totalESim / totalQSim) * 100) : 0;
+
+        const melhorSim = sims.length
+          ? sims.slice().sort((a, b) => b.pct - a.pct)[0]
+          : null;
+
+        const degAcertoSim = totalQSim > 0 ? (totalASim / totalQSim) * 360 : 0;
+        const roscaSimBg = totalQSim > 0
+          ? `conic-gradient(#10b981 0deg ${degAcertoSim.toFixed(1)}deg, #ef4444 ${degAcertoSim.toFixed(1)}deg 360deg)`
+          : `conic-gradient(var(--borda) 0deg 360deg)`;
+
+        const simsRecentes = sims.slice().reverse();
+
+        const corPorNota = pct => {
+          if (pct >= 80) return "#10b981";
+          if (pct >= 60) return "#0284c7";
+          if (pct >= 40) return "#f59e0b";
+          return "#ef4444";
+        };
+
+        box.innerHTML = `
+          <div class="card" style="margin-bottom:16px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+              <div>
+                <h2 style="margin:0;"><span>Resultados de Simulados</span></h2>
+                <p class="sub-nota" style="margin:3px 0 0;">Evolução de notas, acertos, erros e comparativo entre simulados realizados</p>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <label class="sub-nota" for="selSimFiltro" style="font-weight:700;">Simulado:</label>
+                <select id="selSimFiltro" onchange="filtrarSimResultados(this.value)" style="min-width:210px;">
+                  <option value="TODOS" ${filtroAtivo === "TODOS" ? "selected" : ""}>Todos os simulados (${simsAll.length})</option>
+                  ${nomesUnicos.map(n => `<option value="${esc(n)}" ${filtroAtivo === n ? "selected" : ""}>${esc(n)}</option>`).join("")}
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="sim-kpis">
+            <div class="sim-kpi">
+              <span>Simulados Realizados</span>
+              <strong>${qtdSims}</strong>
+              <small>${totalQSim} questão(ões) avaliadas no total</small>
+            </div>
+            <div class="sim-kpi acerto">
+              <span>Média de Aproveitamento</span>
+              <strong>${mediaAproveitamento.toFixed(1).replace(".", ",")}%</strong>
+              <small>${totalASim} acerto(s) de ${totalQSim} questões</small>
+            </div>
+            <div class="sim-kpi destaque">
+              <span>Melhor Desempenho</span>
+              <strong>${melhorSim ? melhorSim.pct.toFixed(1).replace(".", ",") + "%" : "0,0%"}</strong>
+              <small>${melhorSim ? `${esc(melhorSim.nome)} (${melhorSim.acertos}/${melhorSim.total})` : "Nenhum simulado registrado"}</small>
+            </div>
+            <div class="sim-kpi">
+              <span>Total de Erros</span>
+              <strong style="color:#ef4444;">${totalESim}</strong>
+              <small>${erroGeralSim.toFixed(1).replace(".", ",")}% das questões de simulado</small>
+            </div>
+          </div>
+
+          <div class="sim-grid-2">
+            <div class="card" style="margin-bottom:0;">
+              <h2>
+                <span>Evolução por Simulado</span>
+                <span class="chip chip-prim">${qtdSims} simulado(s)</span>
+              </h2>
+              <p class="sub-nota" style="margin:-4px 0 14px;">Percentual de acertos em cada prova realizada</p>
+              ${sims.length ? `
+                <div class="sim-evolucao-area">
+                  ${sims.map(s => {
+                    const alt = s.pct > 0 ? Math.max(8, Math.round(s.pct)) : 6;
+                    const cor = corPorNota(s.pct);
+                    const dataFmt = s.dataRaw.includes("-") ? isoParaBR(s.dataRaw).slice(0, 5) : s.dataRaw.slice(0, 5);
+                    return `
+                      <div class="sim-col-item" title="${esc(s.nome)} (${esc(dataFmt)}): ${s.acertos}/${s.total} (${s.pct.toFixed(1).replace(".", ",")}%)">
+                        <span class="sim-col-pct">${s.pct.toFixed(0)}%</span>
+                        <div class="sim-col-trilho">
+                          <div class="sim-col-barra" style="height:${alt}%;background:${cor};"></div>
+                        </div>
+                        <span class="sim-col-nome">${esc(s.nome)}</span>
+                        <small class="sub-nota" style="font-size:0.65rem;">${esc(dataFmt)}</small>
+                      </div>
+                    `;
+                  }).join("")}
+                </div>
+                <div class="sub-nota" style="display:flex;gap:14px;flex-wrap:wrap;margin-top:10px;font-size:0.74rem;">
+                  <span><i class="perfil-ponto-sm" style="background:#10b981;"></i>≥ 80% Excelente</span>
+                  <span><i class="perfil-ponto-sm" style="background:#0284c7;"></i>60%–79% Bom</span>
+                  <span><i class="perfil-ponto-sm" style="background:#f59e0b;"></i>40%–59% Atenção</span>
+                  <span><i class="perfil-ponto-sm" style="background:#ef4444;"></i>&lt; 40% Reforçar</span>
+                </div>
+              ` : vazioMsg("Cadastre um simulado em Questões → Simulados para acompanhar sua evolução.")}
+            </div>
+
+            <div class="card" style="margin-bottom:0;">
+              <h2>
+                <span>Consolidado Acertos vs. Erros</span>
+                <span class="chip">${totalQSim} questões</span>
+              </h2>
+              <p class="sub-nota" style="margin:-4px 0 14px;">Balanço geral de todas as questões feitas em simulados</p>
+              ${totalQSim > 0 ? `
+                <div class="perf-rosca-box">
+                  <div class="perfil-rosca" style="background:${roscaSimBg};">
+                    <div class="perfil-rosca-miolo">
+                      <strong>${mediaAproveitamento.toFixed(0)}%</strong>
+                      <span>nota média</span>
+                    </div>
+                  </div>
+                  <div class="perf-metricas-lado">
+                    <div class="perf-caixa-status">
+                      <div class="perf-caixa-topo">
+                        <span><i class="perfil-ponto" style="background:#10b981;margin-right:6px;"></i><strong>Acertos</strong></span>
+                        <strong style="color:#10b981;">${totalASim} (${mediaAproveitamento.toFixed(1).replace(".", ",")}%)</strong>
+                      </div>
+                      <div class="perfil-barra-track">
+                        <div class="perfil-barra-fill" style="width:${Math.min(100, mediaAproveitamento)}%;background:#10b981;"></div>
+                      </div>
+                    </div>
+
+                    <div class="perf-caixa-status">
+                      <div class="perf-caixa-topo">
+                        <span><i class="perfil-ponto" style="background:#ef4444;margin-right:6px;"></i><strong>Erros</strong></span>
+                        <strong style="color:#ef4444;">${totalESim} (${erroGeralSim.toFixed(1).replace(".", ",")}%)</strong>
+                      </div>
+                      <div class="perfil-barra-track">
+                        <div class="perfil-barra-fill" style="width:${Math.min(100, erroGeralSim)}%;background:#ef4444;"></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              ` : vazioMsg("Sem questões de simulado contabilizadas ainda.")}
+            </div>
+          </div>
+
+          <div class="card" style="margin-top:16px;">
+            <h2>
+              <span>Detalhamento dos Simulados</span>
+              <span class="sub-nota">${simsRecentes.length} registro(s)</span>
+            </h2>
+            ${simsRecentes.length ? simsRecentes.map(s => {
+              const cor = corPorNota(s.pct);
+              const dataExib = s.dataRaw.includes("-") ? isoParaBR(s.dataRaw) : s.dataRaw;
+              return `
+                <div class="sim-item-card">
+                  <div class="sim-item-topo">
+                    <div>
+                      <strong>${esc(s.nome)}</strong>
+                      <span class="sub-nota" style="margin-left:8px;">(${esc(dataExib)})</span>
+                    </div>
+                    <span class="chip" style="background:rgba(2,132,199,0.14);color:${cor};font-weight:800;">
+                      ${s.acertos}/${s.total} · ${s.pct.toFixed(1).replace(".", ",")}%
+                    </span>
+                  </div>
+                  <div class="perf-barra-dupla" style="margin:6px 0;">
+                    <div style="width:${Math.min(100, s.pct)}%;background:#10b981;"></div>
+                    <div style="width:${Math.min(100, 100 - s.pct)}%;background:#ef4444;"></div>
+                  </div>
+                  <div class="sim-item-rodape">
+                    <span>Questões: <strong>${s.total}</strong></span>
+                    <span style="color:#10b981;">Acertos: <strong>${s.acertos}</strong></span>
+                    <span style="color:#ef4444;">Erros: <strong>${s.erros}</strong></span>
+                  </div>
+                </div>
+              `;
+            }).join("") : vazioMsg("Nenhum simulado cadastrado ainda.")}
+          </div>
+        `;
     }
 
     function renderPersonalizarDisciplina(box, mat) {
