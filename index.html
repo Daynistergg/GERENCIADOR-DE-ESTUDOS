@@ -663,6 +663,59 @@
       .conteudo { padding: 14px 14px 32px; }
       .tutory-hero-stats { grid-template-columns: 1fr; }
     }
+    .perfil-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .perfil-kpi { background: var(--card); border: 1px solid var(--borda); border-radius: 14px; padding: 15px 18px; box-shadow: var(--sombra); display: flex; flex-direction: column; gap: 4px; }
+    .perfil-kpi span { font-size: 0.75rem; font-weight: 600; color: var(--texto-2); }
+    .perfil-kpi strong { font-size: 1.45rem; font-weight: 800; color: var(--primaria); line-height: 1.15; }
+    body.dark .perfil-kpi strong { color: #93c5fd; }
+    .perfil-kpi small { font-size: 0.74rem; color: var(--texto-2); }
+
+    .perfil-grid-principal { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+
+    .perfil-barras-verticais { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; align-items: end; height: 210px; padding-top: 12px; }
+    .perfil-col-item { display: flex; flex-direction: column; align-items: center; height: 100%; justify-content: flex-end; gap: 8px; }
+    .perfil-col-val { font-size: 0.78rem; font-weight: 800; color: var(--texto); }
+    .perfil-col-trilho { width: 100%; max-width: 54px; height: 145px; background: var(--fundo); border: 1px solid var(--borda); border-radius: 10px; display: flex; align-items: flex-end; overflow: hidden; padding: 3px; }
+    .perfil-col-barra { width: 100%; border-radius: 7px; transition: height 0.25s ease; min-height: 0; }
+    .perfil-col-lbl { font-size: 0.76rem; font-weight: 700; color: var(--texto-2); text-align: center; }
+
+    .perfil-rosca-wrap { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; justify-content: center; padding: 8px 0; }
+    .perfil-rosca { width: 156px; height: 156px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; box-shadow: inset 0 0 0 1px var(--borda); }
+    .perfil-rosca-miolo { width: 104px; height: 104px; border-radius: 50%; background: var(--card); display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+    .perfil-rosca-miolo strong { font-size: 1.15rem; font-weight: 800; line-height: 1.1; }
+    .perfil-rosca-miolo span { font-size: 0.72rem; color: var(--texto-2); margin-top: 2px; }
+
+    .perfil-legenda-lista { flex: 1; min-width: 190px; display: flex; flex-direction: column; gap: 10px; }
+    .perfil-leg-linha { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 7px 10px; border-radius: 9px; background: var(--card-2); border: 1px solid var(--borda); font-size: 0.82rem; }
+    .perfil-leg-esq { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
+    .perfil-leg-dir { display: inline-flex; align-items: baseline; gap: 5px; }
+    .perfil-leg-dir small { color: var(--texto-2); font-size: 0.74rem; }
+
+    .perfil-ponto { width: 11px; height: 11px; border-radius: 50%; display: inline-block; flex-shrink: 0; }
+    .perfil-ponto-sm { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 5px; }
+
+    .perfil-mods-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 14px; }
+    .perfil-modalidade-card { background: var(--card-2); border: 1px solid var(--borda); border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 8px; }
+    .perfil-mod-topo { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .perfil-mod-titulo { font-weight: 800; font-size: 0.92rem; display: inline-flex; align-items: center; gap: 8px; }
+    .perfil-mod-badge { font-size: 0.78rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; }
+    .perfil-mod-sub { font-size: 0.75rem; color: var(--texto-2); }
+    .perfil-barra-track { height: 8px; background: var(--borda); border-radius: 999px; overflow: hidden; }
+    .perfil-barra-fill { height: 100%; border-radius: 999px; transition: width 0.25s ease; }
+
+    .perfil-mini-lista { margin-top: 4px; padding-top: 8px; border-top: 1px dashed var(--borda); display: flex; flex-direction: column; gap: 5px; }
+    .perfil-mini-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 0.76rem; }
+    .perfil-mini-nome { color: var(--texto-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .perfil-mini-val { font-weight: 700; flex-shrink: 0; }
+
+    .perfil-disc-item { padding: 12px 14px; border: 1px solid var(--borda); border-radius: 12px; background: var(--card-2); margin-bottom: 10px; }
+    .perfil-disc-item:last-child { margin-bottom: 0; }
+    .perfil-disc-topo { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 8px; flex-wrap: wrap; font-size: 0.86rem; }
+    .perfil-disc-total { font-weight: 800; color: var(--primaria); font-size: 0.82rem; }
+    body.dark .perfil-disc-total { color: #93c5fd; }
+    .perfil-stack-track { height: 10px; background: var(--borda); border-radius: 999px; overflow: hidden; display: flex; margin-bottom: 8px; }
+    .perfil-stack-track > div { height: 100%; transition: width 0.25s ease; }
+    .perfil-disc-tags { display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.75rem; color: var(--texto-2); }
   </style>
 </head>
 <body data-accent="royal">
