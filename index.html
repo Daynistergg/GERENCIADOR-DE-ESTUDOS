@@ -2158,16 +2158,19 @@
     }
 
 function diasSemanaDomSab(dataRefISO) {
-      const base = parseISO(dataRefISO || hojeISO()) || new Date();
-      const diaSemana = base.getDay(); // 0 = Domingo ... 6 = Sábado
-      const domingo = new Date(base.getFullYear(), base.getMonth(), base.getDate() - diaSemana);
-      const out = [];
-      for (let i = 0; i < 7; i++) {
-        const d = new Date(domingo.getFullYear(), domingo.getMonth(), domingo.getDate() + i);
-        out.push(formatISO(d));
-      }
-      return out;
-    }
+  const base = (typeof parseISO === "function" ? parseISO(dataRefISO || (typeof hojeISO === "function" ? hojeISO() : "")) : null) || new Date();
+  const diaSemana = base.getDay(); // 0 = Domingo ... 6 = Sábado
+  const domingo = new Date(base.getFullYear(), base.getMonth(), base.getDate() - diaSemana);
+  const out = [];
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(domingo.getFullYear(), domingo.getMonth(), domingo.getDate() + i);
+    const ano = d.getFullYear();
+    const mes = String(d.getMonth() + 1).padStart(2, "0");
+    const dia = String(d.getDate()).padStart(2, "0");
+    out.push(`${ano}-${mes}-${dia}`);
+  }
+  return out;
+}
     
     function renderMetas(box) {
       if (DATA.perfil.pausado) {
