@@ -2280,11 +2280,6 @@
           : 0;
         const pctGeralFmt = pctGeral.toFixed(1).replace(".", ",") + "%";
 
-        const pctGeral = materiasComProg.length
-          ? (materiasComProg.reduce((s, x) => s + x.pctMat, 0) / materiasComProg.length)
-          : 0;
-        const pctGeralFmt = pctGeral.toFixed(1).replace(".", ",") + "%";
-
         box.innerHTML = `
           <div class="card">
             <h2 style="margin:0 0 2px;"><span>📈 Meu Desempenho</span></h2>
