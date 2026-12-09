@@ -832,7 +832,8 @@
     .vg-dia-hdr.is-hoje { opacity: 1; outline: 2px solid var(--primaria); box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.22); }
     .resumo-card-cumprido .resumo-titulo-txt,
     .resumo-card-cumprido .resumo-aula-txt { text-decoration: line-through; opacity: 0.88; }
-    .resumo-somente-leitura { pointer-events: none; user-select: none; }
+    .resumo-grade-arraste .bloco-aula { cursor: grab; }
+    .resumo-grade-arraste .bloco-aula:active { cursor: grabbing; }
     .vg-dia-hdr { opacity: 0.78; }
     .vg-dia-hdr.is-hoje { opacity: 1; outline: 2px solid var(--primaria); box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.25); }
     .vg-bloco-hoje { cursor: pointer; transition: transform 0.14s ease, box-shadow 0.14s ease; }
