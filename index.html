@@ -2243,20 +2243,42 @@
         const modInfo = MODALIDADES_PROG.find(m => m.key === modAtualKey) || MODALIDADES_PROG[0];
         const planoLabel = DATA.perfil.planoNome ? ` <strong>${esc(DATA.perfil.planoNome)}</strong>` : "";
 
-        const materiasComProg = DATA.materias.map(mat => {
-          const assuntosAtivos = (mat.assuntos || []).filter(a => a.ativo !== false);
-          const itensTopicos = assuntosAtivos.map(ass => {
-            const pctAss = percentualAssuntoModalidade(mat, ass, modAtualKey);
-            return { ass, pct: pctAss };
-          });
-          const pctMat = itensTopicos.length
-            ? (itensTopicos.reduce((s, x) => s + x.pct, 0) / itensTopicos.length)
-            : 0;
-          const pctMatFmt = pctMat.toFixed(1).replace(".", ",") + "%";
-          const expandida = !!DATA.progressoExpandidas[mat.id];
+        const normalizarTexto = s => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
-          return { mat, itensTopicos, pctMat, pctMatFmt, expandida };
-        });
+        const materiaTemModalidade = (mat, modKey) => {
+          const assuntosAtivos = (mat.assuntos || []).filter(a => a.ativo !== false);
+          if (assuntosAtivos.length > 0) {
+            return assuntosAtivos.some(a => etapasDeAssunto(mat, a).includes(modKey));
+          }
+          const modsTxt = normalizarTexto(mat.modalidades || "estudo, revisão, exercício");
+          if (modKey === "Estudo") return modsTxt.includes("estudo");
+          if (modKey === "Resumo") return modsTxt.includes("resumo");
+          if (modKey === "Revisao") return modsTxt.includes("revis");
+          if (modKey === "Exercicio") return modsTxt.includes("exerc");
+          return false;
+        };
+
+        const materiasComProg = DATA.materias
+          .filter(mat => mat.ativa !== false && materiaTemModalidade(mat, modAtualKey))
+          .map(mat => {
+            const assuntosAtivos = (mat.assuntos || []).filter(a => a.ativo !== false && etapasDeAssunto(mat, a).includes(modAtualKey));
+            const itensTopicos = assuntosAtivos.map(ass => {
+              const pctAss = percentualAssuntoModalidade(mat, ass, modAtualKey);
+              return { ass, pct: pctAss };
+            });
+            const pctMat = itensTopicos.length
+              ? (itensTopicos.reduce((s, x) => s + x.pct, 0) / itensTopicos.length)
+              : 0;
+            const pctMatFmt = pctMat.toFixed(1).replace(".", ",") + "%";
+            const expandida = !!DATA.progressoExpandidas[mat.id];
+
+            return { mat, itensTopicos, pctMat, pctMatFmt, expandida };
+          });
+
+        const pctGeral = materiasComProg.length
+          ? (materiasComProg.reduce((s, x) => s + x.pctMat, 0) / materiasComProg.length)
+          : 0;
+        const pctGeralFmt = pctGeral.toFixed(1).replace(".", ",") + "%";
 
         const pctGeral = materiasComProg.length
           ? (materiasComProg.reduce((s, x) => s + x.pctMat, 0) / materiasComProg.length)
