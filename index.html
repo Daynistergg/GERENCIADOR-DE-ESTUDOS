@@ -2420,14 +2420,73 @@
           render();
         });
       } else if (subQuestoes === "erradas") {
-        box.innerHTML = `<div class="card"><h2><span>Registrar Questão Errada</span></h2><form id="formErr" class="form-grid"><div class="field"><label>Disciplina</label><input id="eDisc" required></div><div class="field"><label>Assunto</label><input id="eAss" required></div><div class="field" style="grid-column:1/-1;"><label>Anotação</label><textarea id="eTxt"></textarea></div><div><button class="btn btn-primario" type="submit">+ Registrar</button></div></form></div>
-          <div class="card"><h2><span>Caderno de Erros (${DATA.erradas.filter(e => !e.revisada).length} para rever)</span></h2>${DATA.erradas.map((e, i) => `<div class="ciclo-item" style="margin-bottom:6px;align-items:flex-start;"><div><strong>${esc(e.disc)}</strong> · ${esc(e.ass)}<br><span class="sub-nota" style="white-space:pre-line;">${esc(e.txt)}</span></div><div style="display:flex;gap:6px;"><button class="btn btn-ghost btn-sm" onclick="revisarErrada(${i})">${e.revisada ? "✓ Revisada" : "Marcar revisada"}</button><button class="btn btn-ghost btn-sm" onclick="delItem('erradas',${i})">✕</button></div></div>`).join("") || vazioMsg("Nenhuma questão errada registrada.")}</div>`;
-        $("formErr").addEventListener("submit", ev => {
-          ev.preventDefault();
-          DATA.erradas.unshift({ disc: $("eDisc").value.trim(), ass: $("eAss").value.trim(), txt: $("eTxt").value.trim(), revisada: false });
-          salvar();
-          render();
-        });
+        const materiasErroCad = (DATA.materias || []).filter(m => m.ativa !== false);
+        const discErroPadrao = DATA.errDiscSelecionada && materiasErroCad.some(m => m.nome === DATA.errDiscSelecionada)
+          ? DATA.errDiscSelecionada
+          : (materiasErroCad[0]?.nome || "");
+        const matErroObj = materiasErroCad.find(m => m.nome === discErroPadrao) || materiasErroCad[0] || null;
+        const assuntosErroLista = (matErroObj?.assuntos || []).filter(a => a.ativo !== false);
+        const assuntoErroPadrao = DATA.errAssuntoSelecionado && assuntosErroLista.some(a => a.nome === DATA.errAssuntoSelecionado)
+          ? DATA.errAssuntoSelecionado
+          : (assuntosErroLista[0]?.nome || "");
+
+        const listaErros = Array.isArray(DATA.erros) ? DATA.erros : [];
+
+        box.innerHTML = `
+          <div class="card">
+            <h2><span>Registrar Questão Errada</span></h2>
+            <p class="sub-nota" style="margin:-4px 0 14px;">Disciplina e assunto sincronizados com <strong>Editar Matérias</strong>; preencha apenas a <strong>Anotação</strong>.</p>
+            ${materiasErroCad.length ? `
+              <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-bottom:12px;">
+                <div>
+                  <label class="sub-nota" for="selErrDisc" style="display:block;font-weight:700;margin-bottom:5px;">Disciplina</label>
+                  <select id="selErrDisc" onchange="atualizarAssuntosErroQuestao(this.value)" style="width:100%;">
+                    ${materiasErroCad.map(m => `<option value="${esc(m.nome)}" ${m.nome === discErroPadrao ? "selected" : ""}>${esc(m.nome)}</option>`).join("")}
+                  </select>
+                </div>
+
+                <div>
+                  <label class="sub-nota" for="selErrAssunto" style="display:block;font-weight:700;margin-bottom:5px;">Assunto</label>
+                  <select id="selErrAssunto" onchange="DATA.errAssuntoSelecionado = this.value;" style="width:100%;">
+                    ${assuntosErroLista.length
+                      ? assuntosErroLista.map(a => `<option value="${esc(a.nome)}" ${a.nome === assuntoErroPadrao ? "selected" : ""}>${esc(a.nome)}</option>`).join("")
+                      : `<option value="Geral">Geral (sem assuntos cadastrados)</option>`
+                    }
+                  </select>
+                </div>
+              </div>
+
+              <div style="margin-bottom:14px;">
+                <label class="sub-nota" for="txtErrAnotacao" style="display:block;font-weight:700;margin-bottom:5px;">Anotação</label>
+                <textarea id="txtErrAnotacao" rows="4" placeholder="Escreva aqui o motivo do erro, pegadinha da banca ou resumo para revisão..." style="width:100%;"></textarea>
+              </div>
+
+              <button type="button" class="btn btn-primario" onclick="salvarQuestaoErradaSinc()">+ Registrar</button>
+            ` : vazioMsg("Cadastre disciplinas e assuntos em Meu Plano → Editar Matérias para registrar questões erradas.")}
+          </div>
+
+          <div class="card">
+            <h2><span>Caderno de Erros (${listaErros.length} para rever)</span></h2>
+            ${listaErros.length ? listaErros.slice().reverse().map((errItem, idxRev) => {
+              const idxReal = listaErros.length - 1 - idxRev;
+              const dNome = errItem.disc || errItem.disciplina || "Sem disciplina";
+              const aNome = errItem.assunto || errItem.ass || "Geral";
+              const notaTxt = errItem.anotacao || errItem.nota || errItem.descricao || "";
+              return `
+                <div class="sim-item-card">
+                  <div class="sim-item-topo">
+                    <div>
+                      <strong>${esc(dNome)}</strong>
+                      <span class="chip chip-prim" style="margin-left:8px;">${esc(aNome)}</span>
+                    </div>
+                    <button type="button" class="btn btn-ghost btn-sm" onclick="excluirQuestaoErradaSinc(${idxReal})">✕</button>
+                  </div>
+                  <p style="margin:6px 0 0;white-space:pre-line;font-size:0.86rem;">${esc(notaTxt)}</p>
+                </div>
+              `;
+            }).join("") : `<p class="sub-nota" style="margin:0;">Nenhuma questão errada registrada.</p>`}
+          </div>
+        `;
       } else {
         const pend = DATA.erradas.filter(e => !e.revisada);
         const e = pend.length ? pend[Math.floor(Math.random() * pend.length)] : null;
@@ -4646,6 +4705,52 @@
       window.filtrarSimResultados = nome => {
       DATA.simFiltroNome = nome || "TODOS";
       render();
+    };
+    window.atualizarAssuntosErroQuestao = discNome => {
+      DATA.errDiscSelecionada = discNome || "";
+      const matObj = (DATA.materias || []).find(m => m.nome === DATA.errDiscSelecionada);
+      const primeiroAss = (matObj?.assuntos || []).find(a => a.ativo !== false);
+      DATA.errAssuntoSelecionado = primeiroAss ? primeiroAss.nome : "Geral";
+      render();
+    };
+
+    window.salvarQuestaoErradaSinc = () => {
+      const disc = ($("selErrDisc")?.value || DATA.errDiscSelecionada || "").trim();
+      const assunto = ($("selErrAssunto")?.value || DATA.errAssuntoSelecionado || "Geral").trim();
+      const anotacao = ($("txtErrAnotacao")?.value || "").trim();
+
+      if (!disc) {
+        mostrarToast("Selecione uma disciplina cadastrada.");
+        return;
+      }
+      if (!anotacao) {
+        mostrarToast("Escreva uma anotação sobre o erro antes de registrar.");
+        return;
+      }
+
+      DATA.erros = Array.isArray(DATA.erros) ? DATA.erros : [];
+      DATA.erros.push({
+        id: "err_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        disc,
+        disciplina: disc,
+        assunto,
+        anotacao,
+        data: hojeISO()
+      });
+
+      DATA.errDiscSelecionada = disc;
+      DATA.errAssuntoSelecionado = assunto;
+      salvar();
+      render();
+      mostrarToast("Questão errada registrada no caderno!");
+    };
+
+    window.excluirQuestaoErradaSinc = idx => {
+      if (!Array.isArray(DATA.erros)) return;
+      DATA.erros.splice(idx, 1);
+      salvar();
+      render();
+      mostrarToast("Anotação removida do caderno de erros.");
     };
   </script>
 </body>
