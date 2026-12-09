@@ -1967,9 +1967,29 @@
         if (primeiro) {
           return primeiro.charAt(0).toUpperCase() + primeiro.slice(1);
         }
-      }
+    }
 
       return "Estudante";
+    }
+
+    function inicialPrimeiroNomeEstudante() {
+      const candidatos = [
+        DATA?.perfil?.nome,
+        DATA?.usuario?.nome,
+        DATA?.nome,
+        DATA?.conta?.nome,
+        window.auth?.currentUser?.displayName
+      ];
+
+      for (const bruto of candidatos) {
+        const limpo = String(bruto || "").trim();
+        if (!limpo) continue;
+        const primeiroNome = limpo.split(/\s+/)[0] || "";
+        const letra = primeiroNome.trim().charAt(0).toUpperCase();
+        if (letra) return letra;
+      }
+
+      return "E";
     }
 
     function atualizarInicialLogoEstudante() {
@@ -1978,46 +1998,7 @@
       el.textContent = inicialPrimeiroNomeEstudante();
     }
 
-    function render() 
-    {
-      function inicialPrimeiroNomeEstudante() {
-      const candidatos = [
-        DATA?.perfil?.nome,
-        DATA?.usuario?.nome,
-        DATA?.nome,
-        DATA?.conta?.nome,
-        window.auth?.currentUser?.displayName
-      ];
-
-      for (const bruto of candidatos) {
-        const limpo = String(bruto || "").trim();
-        if (!limpo) continue;
-        const primeiroNome = limpo.split(/\s+/)[0] || "";
-        const letra = primeiroNome.trim().charAt(0).toUpperCase();
-        if (letra) return letra;
-      }
-
-      return "E";
-    }
-      function inicialPrimeiroNomeEstudante() {
-      const candidatos = [
-        DATA?.perfil?.nome,
-        DATA?.usuario?.nome,
-        DATA?.nome,
-        DATA?.conta?.nome,
-        window.auth?.currentUser?.displayName
-      ];
-
-      for (const bruto of candidatos) {
-        const limpo = String(bruto || "").trim();
-        if (!limpo) continue;
-        const primeiroNome = limpo.split(/\s+/)[0] || "";
-        const letra = primeiroNome.trim().charAt(0).toUpperCase();
-        if (letra) return letra;
-      }
-
-      return "E";
-    }
+    function render() {
       atualizarInicialLogoEstudante();
       if (!usuarioAtual) return;
       sincronizarEstado({ regenerar: false });
