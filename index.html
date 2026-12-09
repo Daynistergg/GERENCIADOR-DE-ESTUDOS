@@ -746,6 +746,31 @@
     .tempos-mes-item input { width: auto; margin: 0; cursor: pointer; }
     .tempos-mes-item small { color: var(--texto-2); font-size: 0.72rem; margin-left: auto; }
     .tempos-periodo-ftr { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--borda); }
+    .horas-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 14px; margin-bottom: 16px; }
+    .horas-kpi { background: var(--card); border: 1px solid var(--borda); border-radius: 14px; padding: 16px 18px; box-shadow: var(--sombra); display: flex; flex-direction: column; gap: 4px; }
+    .horas-kpi span { font-size: 0.78rem; font-weight: 600; color: var(--texto-2); }
+    .horas-kpi strong { font-size: 1.55rem; font-weight: 800; color: #0284c7; line-height: 1.15; }
+    body.dark .horas-kpi strong { color: #38bdf8; }
+    .horas-kpi small { font-size: 0.74rem; color: var(--texto-2); }
+
+    .horas-grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 16px; }
+    .horas-rosca-box { display: flex; gap: 20px; align-items: flex-start; flex-wrap: wrap; }
+    .horas-ranking-lista { flex: 1; min-width: 220px; display: flex; flex-direction: column; gap: 10px; max-height: 340px; overflow-y: auto; padding-right: 4px; }
+    .horas-rank-item { padding: 9px 11px; border-radius: 10px; background: var(--card-2); border: 1px solid var(--borda); }
+    .horas-rank-topo { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 0.82rem; margin-bottom: 5px; }
+    .horas-rank-nome { display: inline-flex; align-items: center; gap: 7px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .horas-rank-val { flex-shrink: 0; font-size: 0.8rem; }
+    .horas-rank-val small { color: var(--texto-2); font-size: 0.73rem; }
+    .horas-rank-barra { height: 6px; background: var(--borda); border-radius: 999px; overflow: hidden; margin-bottom: 4px; }
+    .horas-rank-barra > div { height: 100%; border-radius: 999px; }
+    .horas-rank-det { font-size: 0.7rem; color: var(--texto-2); }
+
+    .horas-14d-lista { display: flex; flex-direction: column; gap: 8px; }
+    .horas-dia-linha { display: grid; grid-template-columns: 46px 1fr 64px; align-items: center; gap: 10px; font-size: 0.78rem; }
+    .horas-dia-data { font-weight: 700; color: var(--texto-2); }
+    .horas-dia-trilho { height: 9px; background: var(--borda); border-radius: 999px; overflow: hidden; }
+    .horas-dia-fill { height: 100%; background: #0284c7; border-radius: 999px; transition: width 0.25s ease; }
+    .horas-dia-val { text-align: right; font-weight: 700; font-size: 0.76rem; }
   </style>
 </head>
 <body data-accent="royal">
@@ -2602,9 +2627,286 @@
           </div>
         `;
       } else if (subDesempenho === "liquidas") {
-        const dias = Array.from({ length: 14 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - 13 + i); return d; });
-        const mx = Math.max(1, ...dias.map(d => DATA.cron[isoD(d)] || 0));
-        box.innerHTML = `<div class="card"><h2><span>Horas Líquidas (cronômetro) — 14 dias</span></h2>${dias.map(d => { const v = DATA.cron[isoD(d)] || 0; return barra(d.toLocaleDateString("pt-BR").slice(0, 5), (v / mx) * 100, fmtTempoMin(v)); }).join("")}</div>`;
+        DATA.horasFiltroDiscs = Array.isArray(DATA.horasFiltroDiscs) ? DATA.horasFiltroDiscs : null;
+        DATA.horasModalDiscAberto = !!DATA.horasModalDiscAberto;
+
+        const palhetaHoras = ["#0284c7", "#8b5cf6", "#10b981", "#f59e0b", "#ef4444", "#06b6d4", "#ec4899", "#6366f1"];
+        const feitos = feitosPlano();
+
+        const minMetasPorDisc = {};
+        const minMetasPorDia = {};
+        feitos.forEach(item => {
+          const mins = Number(item.min || 0);
+          if (mins <= 0) return;
+          const disc = item.disc || "Sem disciplina";
+          minMetasPorDisc[disc] = (minMetasPorDisc[disc] || 0) + mins;
+          if (item.date) {
+            minMetasPorDia[item.date] = (minMetasPorDia[item.date] || 0) + mins;
+          }
+        });
+
+        const minCronPorDisc = Object.assign({}, DATA.tempos || {});
+        const minCronPorDia = Object.assign({}, DATA.cron || {});
+
+        const registrosDetalhados = [];
+        feitos.forEach((item, idx) => {
+          const mins = Number(item.min || 0);
+          if (mins <= 0) return;
+          registrosDetalhados.push({
+            id: `meta_${idx}`,
+            origem: "Metas Diárias",
+            disc: item.disc || "Sem disciplina",
+            assunto: item.ass || item.assunto || item.titulo || "Meta concluída no plano",
+            dataISO: item.date || hojeISO(),
+            min: mins
+          });
+        });
+
+        Object.entries(minCronPorDisc).forEach(([disc, minsVal]) => {
+          const mins = Number(minsVal || 0);
+          if (mins <= 0) return;
+          registrosDetalhados.push({
+            id: `cron_${disc}`,
+            origem: "Cronômetro",
+            disc,
+            assunto: "Tempo acumulado no cronômetro",
+            dataISO: hojeISO(),
+            min: mins
+          });
+        });
+
+        const todasDiscs = [...new Set([
+          ...Object.keys(minMetasPorDisc),
+          ...Object.keys(minCronPorDisc)
+        ])].sort((a, b) => a.localeCompare(b, "pt-BR"));
+
+        const discsSelecionadas = DATA.horasFiltroDiscs === null
+          ? todasDiscs
+          : DATA.horasFiltroDiscs.filter(d => todasDiscs.includes(d));
+
+        const todosMarcadosDisc = todasDiscs.length > 0 && discsSelecionadas.length === todasDiscs.length;
+
+        const minMetasFiltrado = discsSelecionadas.reduce((s, d) => s + Number(minMetasPorDisc[d] || 0), 0);
+        const minCronFiltrado = discsSelecionadas.reduce((s, d) => s + Number(minCronPorDisc[d] || 0), 0);
+        const totalMinLiquido = minMetasFiltrado + minCronFiltrado;
+
+        const minDiaCombinado = {};
+        const todasDatas = new Set([...Object.keys(minMetasPorDia), ...Object.keys(minCronPorDia)]);
+        todasDatas.forEach(dt => {
+          const vMeta = DATA.horasFiltroDiscs === null ? Number(minMetasPorDia[dt] || 0) : 0;
+          const vCron = DATA.horasFiltroDiscs === null ? Number(minCronPorDia[dt] || 0) : 0;
+          const soma = vMeta + vCron;
+          if (soma > 0) minDiaCombinado[dt] = soma;
+        });
+
+        if (DATA.horasFiltroDiscs !== null) {
+          feitos.forEach(item => {
+            if (!discsSelecionadas.includes(item.disc || "Sem disciplina")) return;
+            const mins = Number(item.min || 0);
+            if (mins > 0 && item.date) {
+              minDiaCombinado[item.date] = (minDiaCombinado[item.date] || 0) + mins;
+            }
+          });
+        }
+
+        const rankingDiscs = discsSelecionadas
+          .map((disc, i) => {
+            const mMeta = Number(minMetasPorDisc[disc] || 0);
+            const mCron = Number(minCronPorDisc[disc] || 0);
+            const total = mMeta + mCron;
+            return {
+              disc,
+              mMeta,
+              mCron,
+              total,
+              pct: totalMinLiquido > 0 ? (total / totalMinLiquido) * 100 : 0,
+              cor: palhetaHoras[i % palhetaHoras.length]
+            };
+          })
+          .filter(x => x.total > 0)
+          .sort((a, b) => b.total - a.total);
+
+        let angulo = 0;
+        const fatias = rankingDiscs.map(item => {
+          const ini = angulo;
+          const deg = totalMinLiquido > 0 ? (item.total / totalMinLiquido) * 360 : 0;
+          angulo += deg;
+          return `${item.cor} ${ini.toFixed(1)}deg ${angulo.toFixed(1)}deg`;
+        });
+        const roscaHorasBg = fatias.length
+          ? `conic-gradient(${fatias.join(", ")})`
+          : `conic-gradient(var(--borda) 0deg 360deg)`;
+
+        const dias14 = Array.from({ length: 14 }, (_, i) => {
+          const d = new Date();
+          d.setDate(d.getDate() - 13 + i);
+          return isoD(d);
+        });
+        const maxDia14 = Math.max(1, ...dias14.map(d => Number(minDiaCombinado[d] || 0)));
+
+        const registrosVisiveis = registrosDetalhados
+          .filter(r => discsSelecionadas.includes(r.disc))
+          .sort((a, b) => String(b.dataISO).localeCompare(String(a.dataISO)))
+          .slice(0, 25);
+
+        const resumoFiltroDiscTxt = !todasDiscs.length
+          ? "Sem disciplinas"
+          : todosMarcadosDisc
+            ? "Todas as disciplinas"
+            : discsSelecionadas.length
+              ? `${discsSelecionadas.length} selecionada(s)`
+              : "Nenhuma selecionada";
+
+        box.innerHTML = `
+          <div class="horas-kpis">
+            <div class="horas-kpi">
+              <span>Horas Líquidas (Metas Diárias)</span>
+              <strong>${esc(fmtHorasDec(minMetasFiltrado))}h</strong>
+              <small>${esc(fmtTempoMin(minMetasFiltrado))} concluídos nas metas</small>
+            </div>
+            <div class="horas-kpi">
+              <span>Horas no Cronômetro</span>
+              <strong>${esc(fmtHorasDec(minCronFiltrado))}h</strong>
+              <small>${esc(fmtTempoMin(minCronFiltrado))} registrados no timer</small>
+            </div>
+            <div class="horas-kpi">
+              <span>Total Líquido Consolidado</span>
+              <strong>${esc(fmtHorasDec(totalMinLiquido))}h</strong>
+              <small>${esc(fmtTempoMin(totalMinLiquido))} · ${esc(resumoFiltroDiscTxt)}</small>
+            </div>
+          </div>
+
+          <div class="horas-grid-2">
+            <div class="card" style="margin-bottom:0;">
+              <h2>
+                <span>Horas Líquidas por Disciplina</span>
+                <button type="button" class="btn btn-primario btn-sm" onclick="alternarModalDiscHoras(true)">▼ Disciplina (${discsSelecionadas.length}/${todasDiscs.length})</button>
+              </h2>
+              <p class="sub-nota" style="margin:-4px 0 14px;">Metas diárias concluídas + cronômetro por matéria</p>
+              ${rankingDiscs.length ? `
+                <div class="horas-rosca-box">
+                  <div class="perfil-rosca" style="background:${roscaHorasBg};">
+                    <div class="perfil-rosca-miolo">
+                      <strong>${esc(fmtHorasDec(totalMinLiquido))}h</strong>
+                      <span>líquidas</span>
+                    </div>
+                  </div>
+                  <div class="horas-ranking-lista">
+                    ${rankingDiscs.map(item => `
+                      <div class="horas-rank-item">
+                        <div class="horas-rank-topo">
+                          <span class="horas-rank-nome" title="${esc(item.disc)}">
+                            <i class="perfil-ponto" style="background:${item.cor};"></i>
+                            <span>${esc(item.disc)}</span>
+                          </span>
+                          <span class="horas-rank-val">
+                            <strong>${esc(fmtHorasDec(item.total))}h</strong>
+                            <small>(${item.pct.toFixed(1).replace(".", ",")}%)</small>
+                          </span>
+                        </div>
+                        <div class="horas-rank-barra">
+                          <div style="width:${Math.min(100, item.pct)}%;background:${item.cor};"></div>
+                        </div>
+                        <div class="horas-rank-det">
+                          Metas: ${esc(fmtTempoMin(item.mMeta))} · Cronômetro: ${esc(fmtTempoMin(item.mCron))}
+                        </div>
+                      </div>
+                    `).join("")}
+                  </div>
+                </div>
+              ` : vazioMsg("Conclua metas em Metas Diárias ou registre tempo para ver a distribuição por disciplina.")}
+            </div>
+
+            <div class="card" style="margin-bottom:0;">
+              <h2>
+                <span>Horas Líquidas — Últimos 14 Dias</span>
+                <span class="chip chip-prim">14 dias</span>
+              </h2>
+              <p class="sub-nota" style="margin:-4px 0 14px;">Evolução diária das horas líquidas registradas</p>
+              <div class="horas-14d-lista">
+                ${dias14.map(dt => {
+                  const mins = Number(minDiaCombinado[dt] || 0);
+                  const pctBar = mins > 0 ? Math.max(4, Math.round((mins / maxDia14) * 100)) : 0;
+                  return `
+                    <div class="horas-dia-linha">
+                      <span class="horas-dia-data">${esc(isoParaBR(dt).slice(0, 5))}</span>
+                      <div class="horas-dia-trilho">
+                        <div class="horas-dia-fill" style="width:${pctBar}%;"></div>
+                      </div>
+                      <span class="horas-dia-val">${esc(fmtTempoMin(mins))}</span>
+                    </div>
+                  `;
+                }).join("")}
+              </div>
+            </div>
+          </div>
+
+          <div class="card" style="margin-top:16px;">
+            <h2>
+              <span>Detalhamento de Horas Líquidas</span>
+              <span class="sub-nota">${registrosVisiveis.length} registro(s) recente(s)</span>
+            </h2>
+            <div class="table-scroll">
+              <table class="tb">
+                <thead>
+                  <tr>
+                    <th>Data</th>
+                    <th>Origem</th>
+                    <th>Disciplina</th>
+                    <th>Assunto / Atividade</th>
+                    <th>Tempo Líquido</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${registrosVisiveis.length ? registrosVisiveis.map(r => `
+                    <tr>
+                      <td>${esc(isoParaBR(r.dataISO).slice(0, 5))}</td>
+                      <td><span class="chip ${r.origem === "Metas Diárias" ? "chip-ok" : "chip-prim"}">${esc(r.origem)}</span></td>
+                      <td><strong>${esc(r.disc)}</strong></td>
+                      <td>${esc(r.assunto)}</td>
+                      <td><strong>${esc(fmtTempoMin(r.min))}</strong> <small class="sub-nota">(${esc(fmtHorasDec(r.min))}h)</small></td>
+                    </tr>
+                  `).join("") : `<tr><td colspan="5" class="sub-nota">Nenhuma hora líquida registrada ainda.</td></tr>`}
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          ${DATA.horasModalDiscAberto ? `
+            <div class="tempos-periodo-backdrop" onclick="if(event.target===this)alternarModalDiscHoras(false)">
+              <div class="tempos-periodo-modal">
+                <div class="tempos-periodo-hdr">
+                  <strong>Filtrar por Disciplina</strong>
+                  <button type="button" class="btn btn-ghost btn-sm" onclick="alternarModalDiscHoras(false)">✕</button>
+                </div>
+
+                <label class="pers-check-lbl" style="margin-bottom:10px;">
+                  <input type="checkbox" ${todosMarcadosDisc ? "checked" : ""} onchange="toggleTodasDiscsHoras(this.checked)" />
+                  <span>Selecionar todas</span>
+                </label>
+
+                <div class="tempos-meses-grid">
+                  ${todasDiscs.length ? todasDiscs.map(disc => {
+                    const marcado = discsSelecionadas.includes(disc);
+                    const totalD = Number(minMetasPorDisc[disc] || 0) + Number(minCronPorDisc[disc] || 0);
+                    return `
+                      <label class="tempos-mes-item ${marcado ? "ativo" : ""}">
+                        <input type="checkbox" class="chk-horas-disc" value="${esc(disc)}" ${marcado ? "checked" : ""} />
+                        <span style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="${esc(disc)}">${esc(disc)}</span>
+                        <small>(${fmtHorasDec(totalD)}h)</small>
+                      </label>
+                    `;
+                  }).join("") : `<span class="sub-nota">Nenhuma disciplina com horas registradas.</span>`}
+                </div>
+
+                <div class="tempos-periodo-ftr">
+                  <button type="button" class="btn btn-ghost" onclick="alternarModalDiscHoras(false)">Cancelar</button>
+                  <button type="button" class="btn btn-primario" onclick="confirmarFiltroDiscHoras()">Ok</button>
+                </div>
+              </div>
+            </div>
+          ` : ""}
+        `;
       } else if (subDesempenho === "perfil") {
         const etapasConfig = [
           { key: "Estudo",    label: "Estudo",    cor: "#10b981", badgeBg: "rgba(16, 185, 129, 0.14)" },
@@ -3758,6 +4060,24 @@
       } else if (tipo === "recentes") {
         DATA.temposFiltroMeses = mesesOrdenados.slice(-2);
       }
+      salvar();
+      render();
+    };
+    window.alternarModalDiscHoras = aberto => {
+      DATA.horasModalDiscAberto = !!aberto;
+      render();
+    };
+    window.toggleTodasDiscsHoras = marcado => {
+      document.querySelectorAll(".chk-horas-disc").forEach(chk => {
+        chk.checked = !!marcado;
+      });
+    };
+    window.confirmarFiltroDiscHoras = () => {
+      const escolhidas = [...document.querySelectorAll(".chk-horas-disc")]
+        .filter(chk => chk.checked)
+        .map(chk => chk.value);
+      DATA.horasFiltroDiscs = escolhidas;
+      DATA.horasModalDiscAberto = false;
       salvar();
       render();
     };
