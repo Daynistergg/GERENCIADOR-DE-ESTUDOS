@@ -841,6 +841,118 @@
     .resumo-card-cumprido .resumo-titulo-txt,
     .resumo-card-cumprido .resumo-aula-txt { text-decoration: line-through; opacity: 0.88; }
     .resumo-somente-leitura { pointer-events: none; user-select: none; }
+    .tutory-caderno-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(9, 13, 22, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 9999;
+    }
+    .tutory-caderno-backdrop.aberto {
+      display: flex;
+    }
+    .tutory-caderno-box {
+      width: 100%;
+      max-width: 960px;
+      background: #ffffff;
+      color: #1e293b;
+      border-radius: 10px;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+      overflow: hidden;
+      font-family: inherit;
+    }
+    .tutory-caderno-topo {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 16px 22px 12px;
+      border-bottom: 1px solid #e2e8f0;
+    }
+    .tutory-caderno-titulo {
+      margin: 0;
+      font-size: 1.05rem;
+      font-weight: 700;
+      color: #0f172a;
+    }
+    .tutory-caderno-fechar {
+      border: none;
+      background: transparent;
+      color: #334155;
+      font-size: 1.35rem;
+      line-height: 1;
+      cursor: pointer;
+      padding: 4px 8px;
+      border-radius: 6px;
+    }
+    .tutory-caderno-fechar:hover {
+      background: #f1f5f9;
+    }
+    .tutory-caderno-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border: 1px solid #cbd5e1;
+      border-radius: 6px 6px 0 0;
+      margin: 14px 22px 0;
+      background: #f8fafc;
+    }
+    .tutory-caderno-cmd {
+      border: 1px solid transparent;
+      background: transparent;
+      color: #334155;
+      border-radius: 4px;
+      padding: 4px 8px;
+      font-size: 0.85rem;
+      cursor: pointer;
+    }
+    .tutory-caderno-cmd:hover {
+      background: #e2e8f0;
+    }
+    .tutory-caderno-editor {
+      min-height: 240px;
+      max-height: 45vh;
+      overflow-y: auto;
+      margin: 0 22px;
+      padding: 14px 16px;
+      border: 1px solid #cbd5e1;
+      border-top: none;
+      border-radius: 0 0 6px 6px;
+      background: #ffffff;
+      color: #0f172a;
+      font-size: 0.95rem;
+      line-height: 1.55;
+      outline: none;
+    }
+    .tutory-caderno-rodape {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 22px 18px;
+    }
+    .tutory-caderno-btn-salvar {
+      background: #2563eb;
+      color: #ffffff;
+      border: none;
+      border-radius: 6px;
+      padding: 8px 18px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tutory-caderno-btn-salvar:hover {
+      background: #1d4ed8;
+    }
+    .tutory-caderno-status {
+      font-size: 0.82rem;
+      color: #475569;
+    }
   </style>
 </head>
 <body data-accent="royal">
@@ -4737,10 +4849,140 @@ function diasSemanaDomSab(dataRefISO) {
     window.moverCiclo = (idx, dir) => { const n = idx + dir; if (n < 0 || n >= DATA.ciclo.length) return; const [it] = DATA.ciclo.splice(idx, 1); DATA.ciclo.splice(n, 0, it); sincronizarEstado({ regenerar: true }); render(); };
     window.removerCiclo = idx => { DATA.ciclo.splice(idx, 1); sincronizarEstado({ regenerar: true }); render(); };
 
+    let cadernoModalContexto = null;
+
+    function fecharModalCadernoTutory() {
+      const modal = document.getElementById("modalCadernoTutory");
+      if (modal) {
+        modal.classList.remove("aberto");
+        modal.setAttribute("aria-hidden", "true");
+      }
+      cadernoModalContexto = null;
+    }
+
+    function garantirEventosCadernoTutory() {
+      const modal = document.getElementById("modalCadernoTutory");
+      if (!modal || modal.dataset.bound === "1") return;
+      modal.dataset.bound = "1";
+
+      const btnFechar = document.getElementById("btnFecharCadernoTutory");
+      if (btnFechar) btnFechar.addEventListener("click", fecharModalCadernoTutory);
+
+      modal.addEventListener("click", (ev) => {
+        if (ev.target === modal) fecharModalCadernoTutory();
+      });
+
+      modal.querySelectorAll(".tutory-caderno-cmd").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const cmd = btn.getAttribute("data-cmd");
+          const editor = document.getElementById("cadernoModalEditor");
+          if (!cmd || !editor) return;
+          editor.focus();
+          document.execCommand(cmd, false, null);
+        });
+      });
+
+      const btnSalvar = document.getElementById("btnSalvarCadernoTutory");
+      if (btnSalvar) {
+        btnSalvar.addEventListener("click", () => {
+          if (!cadernoModalContexto) return;
+          const editor = document.getElementById("cadernoModalEditor");
+          const statusEl = document.getElementById("cadernoModalStatus");
+          const htmlConteudo = editor ? editor.innerHTML.trim() : "";
+          const textoSimples = editor ? (editor.innerText || "").trim() : "";
+
+          if (!Array.isArray(DATA.cadernos)) DATA.cadernos = [];
+
+          const chaveMeta = cadernoModalContexto.metaId || "";
+          const tituloPadrao = cadernoModalContexto.assunto || cadernoModalContexto.disciplina || "Anotação";
+
+          let notaExistente = DATA.cadernos.find((n) =>
+            (chaveMeta && n.metaId === chaveMeta) ||
+            (n.titulo === tituloPadrao && n.disciplina === cadernoModalContexto.disciplina)
+          );
+
+          if (!notaExistente) {
+            notaExistente = {
+              id: "cad_" + Date.now(),
+              metaId: chaveMeta,
+              titulo: tituloPadrao,
+              disciplina: cadernoModalContexto.disciplina || "",
+              assunto: cadernoModalContexto.assunto || "",
+              texto: textoSimples,
+              html: htmlConteudo,
+              atualizadoEm: new Date().toISOString()
+            };
+            DATA.cadernos.unshift(notaExistente);
+          } else {
+            notaExistente.texto = textoSimples;
+            notaExistente.html = htmlConteudo;
+            notaExistente.disciplina = cadernoModalContexto.disciplina || notaExistente.disciplina || "";
+            notaExistente.assunto = cadernoModalContexto.assunto || notaExistente.assunto || "";
+            notaExistente.atualizadoEm = new Date().toISOString();
+          }
+
+          if (cadernoModalContexto.metaObj) {
+            cadernoModalContexto.metaObj.anotacaoCaderno = textoSimples;
+            cadernoModalContexto.metaObj.cadernoHtml = htmlConteudo;
+          }
+
+          if (typeof salvar === "function") salvar();
+          if (statusEl) statusEl.textContent = "Anotação salva com sucesso.";
+        });
+      }
+    }
+
     window.irCadernoMeta = (id, dateISO) => {
-      const m = (DATA.agenda[dateISO] || []).find(x => x.id === id);
-      navegarPara("cadernos");
-      if (m) setTimeout(() => { if ($("cadTit")) $("cadTit").value = m.ass.slice(0, 60); if ($("cadTxt")) $("cadTxt").value = `${m.disc}\nAssunto: ${m.ass}\n\n`; }, 20);
+      garantirEventosCadernoTutory();
+      const listaDia = (DATA.agenda && DATA.agenda[dateISO]) || [];
+      const metaObj = listaDia.find((x) => String(x.id) === String(id)) || null;
+      const disciplina = (metaObj && (metaObj.disc || metaObj.disciplina || metaObj.materia)) || "Disciplina";
+      const assunto = (metaObj && (metaObj.ass || metaObj.assunto)) || "";
+
+      cadernoModalContexto = {
+        metaId: id,
+        dateISO: dateISO,
+        metaObj: metaObj,
+        disciplina: disciplina,
+        assunto: assunto
+      };
+
+      const tituloEl = document.getElementById("cadernoModalTitulo");
+      const editorEl = document.getElementById("cadernoModalEditor");
+      const statusEl = document.getElementById("cadernoModalStatus");
+      const modalEl = document.getElementById("modalCadernoTutory");
+
+      if (tituloEl) {
+        tituloEl.textContent = `Caderno de ${disciplina}`;
+      }
+
+      const listaCadernos = Array.isArray(DATA.cadernos) ? DATA.cadernos : [];
+      const notaSalva = listaCadernos.find((n) =>
+        (id && n.metaId === id) ||
+        (assunto && n.titulo === assunto && n.disciplina === disciplina)
+      );
+
+      let conteudoInicial = "";
+      if (notaSalva && notaSalva.html) {
+        conteudoInicial = notaSalva.html;
+      } else if (notaSalva && notaSalva.texto) {
+        conteudoInicial = String(notaSalva.texto).replace(/\n/g, "<br>");
+      } else if (metaObj && (metaObj.cadernoHtml || metaObj.anotacaoCaderno)) {
+        conteudoInicial = metaObj.cadernoHtml || String(metaObj.anotacaoCaderno).replace(/\n/g, "<br>");
+      } else if (assunto) {
+        conteudoInicial = `<p><strong>Assunto:</strong> ${esc(assunto)}</p><p><br></p>`;
+      }
+
+      if (editorEl) editorEl.innerHTML = conteudoInicial;
+      if (statusEl) statusEl.textContent = assunto ? `Assunto: ${assunto}` : "";
+
+      if (modalEl) {
+        modalEl.classList.add("aberto");
+        modalEl.setAttribute("aria-hidden", "false");
+      }
+      if (editorEl) {
+        setTimeout(() => editorEl.focus(), 30);
+      }
     };
 
     window.irParaMetasDoDia = (diaISO) => {
@@ -4950,5 +5192,27 @@ function diasSemanaDomSab(dataRefISO) {
       render();
     };
   </script>
+  <div id="modalCadernoTutory" class="tutory-caderno-backdrop" aria-hidden="true">
+    <div class="tutory-caderno-box" role="dialog" aria-modal="true" aria-labelledby="cadernoModalTitulo">
+      <div class="tutory-caderno-topo">
+        <h3 id="cadernoModalTitulo" class="tutory-caderno-titulo">Caderno</h3>
+        <button type="button" id="btnFecharCadernoTutory" class="tutory-caderno-fechar" title="Fechar">&times;</button>
+      </div>
+      <div class="tutory-caderno-toolbar">
+        <button type="button" class="tutory-caderno-cmd" data-cmd="bold"><strong>B</strong></button>
+        <button type="button" class="tutory-caderno-cmd" data-cmd="italic"><em>I</em></button>
+        <button type="button" class="tutory-caderno-cmd" data-cmd="underline"><u>U</u></button>
+        <button type="button" class="tutory-caderno-cmd" data-cmd="strikeThrough"><s>S</s></button>
+        <button type="button" class="tutory-caderno-cmd" data-cmd="insertUnorderedList">&bull; Lista</button>
+        <button type="button" class="tutory-caderno-cmd" data-cmd="insertOrderedList">1. Lista</button>
+        <button type="button" class="tutory-caderno-cmd" data-cmd="removeFormat">Limpar</button>
+      </div>
+      <div id="cadernoModalEditor" class="tutory-caderno-editor" contenteditable="true"></div>
+      <div class="tutory-caderno-rodape">
+        <span id="cadernoModalStatus" class="tutory-caderno-status"></span>
+        <button type="button" id="btnSalvarCadernoTutory" class="tutory-caderno-btn-salvar">Salvar</button>
+      </div>
+    </div>
+  </div>
 </body>
 </html>
