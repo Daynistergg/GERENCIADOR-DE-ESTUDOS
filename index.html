@@ -4741,6 +4741,22 @@ function diasSemanaDomSab(dataRefISO) {
       if (m) setTimeout(() => { if ($("cadTit")) $("cadTit").value = m.ass.slice(0, 60); if ($("cadTxt")) $("cadTxt").value = `${m.disc}\nAssunto: ${m.ass}\n\n`; }, 20);
     };
 
+    window.irParaMetasDoDia = (diaISO) => {
+      if (!diaISO) return;
+      if (typeof DATA === "object" && DATA) {
+        DATA.diaSelecionadoISO = diaISO;
+        DATA.diaSelecionado = diaISO;
+        if (typeof salvar === "function") salvar();
+      }
+      if (typeof navegarPara === "function") {
+        navegarPara("metas");
+        return;
+      }
+      if (typeof render === "function") {
+        render();
+      }
+    };
+
     let blocoArrastado = null;
     window.pegarBloco = (srcDateISO, idx) => { blocoArrastado = { srcDateISO, idx }; };
     window.soltarBloco = destDateISO => {
