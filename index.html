@@ -835,7 +835,7 @@
     <div class="auth-card">
       <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;">
         <div style="display:flex;align-items:center;gap:10px;">
-          <div class="brand-logo">E</div>
+          <div class="brand-logo" id="brandLogoSidebar">E</div>
           <div>
             <strong style="display:block;font-size:1rem;">Painel de Estudos</strong>
             <small class="sub-nota">Acesso individual sincronizado na nuvem</small>
@@ -1951,8 +1951,34 @@
     document.querySelectorAll("#subDesempenho .subnav-btn").forEach(btn => btn.addEventListener("click", () => navegarPara("desempenho", btn.dataset.sub)));
     document.querySelectorAll("#subPlano .subnav-btn").forEach(btn => btn.addEventListener("click", () => navegarPara("plano", btn.dataset.sub)));
     document.querySelectorAll("#subEdital .subnav-btn").forEach(btn => btn.addEventListener("click", () => navegarPara("edital", btn.dataset.sub)));
+    function inicialPrimeiroNomeEstudante() {
+      const candidatos = [
+        DATA?.perfil?.nome,
+        DATA?.usuario?.nome,
+        DATA?.nome,
+        DATA?.conta?.nome,
+        window.auth?.currentUser?.displayName
+      ];
+
+      for (const bruto of candidatos) {
+        const limpo = String(bruto || "").trim();
+        if (!limpo) continue;
+        const primeiroNome = limpo.split(/\s+/)[0] || "";
+        const letra = primeiroNome.trim().charAt(0).toUpperCase();
+        if (letra) return letra;
+      }
+
+      return "E";
+    }
+
+    function atualizarInicialLogoEstudante() {
+      const el = document.getElementById("brandLogoSidebar");
+      if (!el) return;
+      el.textContent = inicialPrimeiroNomeEstudante();
+    }
 
     function render() {
+      atualizarInicialLogoEstudante();
       if (!usuarioAtual) return;
       sincronizarEstado({ regenerar: false });
       atualizarHeader();
