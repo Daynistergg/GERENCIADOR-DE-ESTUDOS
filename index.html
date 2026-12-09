@@ -819,6 +819,15 @@
     .sim-item-card:last-child { margin-bottom: 0; }
     .sim-item-topo { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 7px; font-size: 0.86rem; }
     .sim-item-rodape { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 0.75rem; color: var(--texto-2); margin-top: 6px; }
+    .caderno-grupo { background: var(--card); border: 1px solid var(--borda); border-radius: 14px; padding: 18px 20px; box-shadow: var(--sombra); margin-bottom: 16px; }
+    .caderno-grupo-hdr { display: flex; align-items: center; gap: 10px; padding-bottom: 12px; margin-bottom: 14px; border-bottom: 1px solid var(--borda); }
+    .caderno-grupo-hdr h3 { margin: 0; font-size: 1.02rem; font-weight: 800; color: var(--primaria); }
+    body.dark .caderno-grupo-hdr h3 { color: #93c5fd; }
+    .caderno-erro-item { padding: 14px 16px; border-radius: 12px; border: 1px solid var(--borda); border-left: 4px solid #ef4444; background: var(--card-2); margin-bottom: 10px; }
+    .caderno-erro-item:last-child { margin-bottom: 0; }
+    .caderno-assunto-tag { display: inline-block; font-size: 0.78rem; font-weight: 700; padding: 4px 10px; border-radius: 8px; background: rgba(239, 68, 68, 0.12); color: #ef4444; margin-bottom: 8px; }
+    body.dark .caderno-assunto-tag { color: #fca5a5; }
+    .caderno-anotacao-txt { margin: 0; font-size: 0.9rem; line-height: 1.55; color: var(--texto); white-space: pre-line; }
   </style>
 </head>
 <body data-accent="royal">
@@ -895,7 +904,6 @@
           <button class="subnav-btn" data-sub="lancamentos">Lançamentos de Questões</button>
           <button class="subnav-btn" data-sub="simulados">Simulados</button>
           <button class="subnav-btn" data-sub="erradas">Questões Erradas</button>
-          <button class="subnav-btn" data-sub="praticar">Praticar</button>
         </div>
 
         <button class="nav-item" data-tab="desempenho" data-has-sub="true">
@@ -909,6 +917,7 @@
           <button class="subnav-btn" data-sub="perfil">Perfil dos Estudos</button>
           <button class="subnav-btn" data-sub="performance">Sua Performance</button>
           <button class="subnav-btn" data-sub="resultados">Resultados de Simulados</button>
+          <button class="subnav-btn" data-sub="caderno_erros">Caderno de Erros</button>
         </div>
 
         <button class="nav-item" data-tab="plano" data-has-sub="true">
@@ -3694,6 +3703,67 @@
             }).join("") : vazioMsg("Nenhum simulado cadastrado ainda.")}
           </div>
         `;
+        } else if (subDesempenho === "caderno_erros") {
+        DATA.cadernoFiltroDisc = DATA.cadernoFiltroDisc || "TODAS";
+        const listaErros = Array.isArray(DATA.erros) ? DATA.erros : [];
+
+        // Puxa as disciplinas cadastradas em Editar Matérias + qualquer disciplina já usada nos erros
+        const discsDisponiveis = [...new Set([
+          ...(DATA.materias || []).filter(m => m.ativa !== false).map(m => m.nome).filter(Boolean),
+          ...listaErros.map(e => String(e.disc || e.disciplina || "Sem disciplina").trim()).filter(Boolean)
+        ])].sort((a, b) => a.localeCompare(b, "pt-BR"));
+
+        const filtroDisc = DATA.cadernoFiltroDisc === "TODAS" || discsDisponiveis.includes(DATA.cadernoFiltroDisc)
+          ? DATA.cadernoFiltroDisc
+          : "TODAS";
+
+        const errosFiltrados = filtroDisc === "TODAS"
+          ? listaErros
+          : listaErros.filter(e => String(e.disc || e.disciplina || "Sem disciplina").trim() === filtroDisc);
+
+        // Agrupa os erros por Disciplina (mais recentes primeiro dentro de cada matéria)
+        const gruposPorDisc = {};
+        errosFiltrados.slice().reverse().forEach(errItem => {
+          const dNome = String(errItem.disc || errItem.disciplina || "Sem disciplina").trim() || "Sem disciplina";
+          const aNome = String(errItem.assunto || errItem.ass || "Geral").trim() || "Geral";
+          const notaTxt = String(errItem.anotacao || errItem.nota || errItem.descricao || "").trim();
+          if (!gruposPorDisc[dNome]) gruposPorDisc[dNome] = [];
+          gruposPorDisc[dNome].push({ assunto: aNome, anotacao: notaTxt });
+        });
+
+        const nomesGrupos = Object.keys(gruposPorDisc).sort((a, b) => a.localeCompare(b, "pt-BR"));
+
+        box.innerHTML = `
+          <div class="card" style="margin-bottom:16px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+              <div>
+                <h2 style="margin:0;"><span>Caderno de Erros</span></h2>
+                <p class="sub-nota" style="margin:3px 0 0;">Assuntos errados e anotações de revisão sincronizados com <strong>Questões Erradas</strong></p>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <label class="sub-nota" for="selCadernoDisc" style="font-weight:700;">Filtrar matéria:</label>
+                <select id="selCadernoDisc" onchange="filtrarCadernoErrosDisc(this.value)" style="min-width:220px;">
+                  <option value="TODAS" ${filtroDisc === "TODAS" ? "selected" : ""}>Todas as matérias</option>
+                  ${discsDisponiveis.map(d => `<option value="${esc(d)}" ${filtroDisc === d ? "selected" : ""}>${esc(d)}</option>`).join("")}
+                </select>
+              </div>
+            </div>
+          </div>
+
+          ${nomesGrupos.length ? nomesGrupos.map(dNome => `
+            <div class="caderno-grupo">
+              <div class="caderno-grupo-hdr">
+                <h3>${esc(dNome)}</h3>
+              </div>
+              ${gruposPorDisc[dNome].map(item => `
+                <div class="caderno-erro-item">
+                  <span class="caderno-assunto-tag">${esc(item.assunto)}</span>
+                  <p class="caderno-anotacao-txt">${esc(item.anotacao)}</p>
+                </div>
+              `).join("")}
+            </div>
+          `).join("") : vazioMsg("Nenhum erro registrado para revisar. Cadastre suas dúvidas e pegadinhas na aba Questões → Questões Erradas.")}
+        `;
     }
       }
 
@@ -4751,6 +4821,10 @@
       salvar();
       render();
       mostrarToast("Anotação removida do caderno de erros.");
+    };
+    window.filtrarCadernoErrosDisc = disc => {
+      DATA.cadernoFiltroDisc = disc || "TODAS";
+      render();
     };
   </script>
 </body>
