@@ -771,6 +771,31 @@
     .horas-dia-trilho { height: 9px; background: var(--borda); border-radius: 999px; overflow: hidden; }
     .horas-dia-fill { height: 100%; background: #0284c7; border-radius: 999px; transition: width 0.25s ease; }
     .horas-dia-val { text-align: right; font-weight: 700; font-size: 0.76rem; }
+    .perf-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 16px; }
+    .perf-kpi { background: var(--card); border: 1px solid var(--borda); border-radius: 14px; padding: 16px 18px; box-shadow: var(--sombra); display: flex; flex-direction: column; gap: 4px; }
+    .perf-kpi span { font-size: 0.78rem; font-weight: 600; color: var(--texto-2); }
+    .perf-kpi strong { font-size: 1.55rem; font-weight: 800; color: var(--primaria); line-height: 1.15; }
+    body.dark .perf-kpi strong { color: #93c5fd; }
+    .perf-kpi.acerto strong { color: #10b981; }
+    body.dark .perf-kpi.acerto strong { color: #34d399; }
+    .perf-kpi.erro strong { color: #ef4444; }
+    body.dark .perf-kpi.erro strong { color: #f87171; }
+    .perf-kpi small { font-size: 0.74rem; color: var(--texto-2); }
+
+    .perf-grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 16px; }
+    .perf-rosca-box { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; justify-content: center; padding: 6px 0; }
+    .perf-metricas-lado { flex: 1; min-width: 210px; display: flex; flex-direction: column; gap: 12px; }
+    .perf-caixa-status { padding: 12px 14px; border-radius: 12px; border: 1px solid var(--borda); background: var(--card-2); }
+    .perf-caixa-topo { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 0.85rem; margin-bottom: 6px; }
+    .perf-barra-dupla { height: 12px; background: var(--borda); border-radius: 999px; overflow: hidden; display: flex; margin: 10px 0 8px; }
+    .perf-barra-dupla > div { height: 100%; transition: width 0.25s ease; }
+
+    .perf-disc-card { padding: 12px 14px; border-radius: 12px; border: 1px solid var(--borda); background: var(--card-2); margin-bottom: 10px; }
+    .perf-disc-card:last-child { margin-bottom: 0; }
+    .perf-disc-hdr { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 7px; font-size: 0.86rem; }
+    .perf-disc-pct { font-weight: 800; font-size: 0.82rem; padding: 3px 9px; border-radius: 999px; background: var(--primaria-suave); color: var(--primaria); }
+    body.dark .perf-disc-pct { color: #93c5fd; }
+    .perf-disc-rodape { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; font-size: 0.75rem; color: var(--texto-2); margin-top: 6px; }
   </style>
 </head>
 <body data-accent="royal">
@@ -3127,9 +3152,206 @@
           </div>
         `;
       } else if (subDesempenho === "performance") {
-        const m = {};
-        DATA.questoes.forEach(q => { const o = m[q.disciplina] = m[q.disciplina] || { f: 0, a: 0 }; o.f += Number(q.feitas || 0); o.a += Number(q.acertos || 0); });
-        box.innerHTML = `<div class="card"><h2><span>Sua Performance</span><span class="sub-nota">da mais fraca para a mais forte</span></h2>${Object.entries(m).sort((a, b) => (a[1].a / Math.max(1, a[1].f)) - (b[1].a / Math.max(1, b[1].f))).map(([k, o]) => barra(k, (o.a / Math.max(1, o.f)) * 100, `${Math.round((o.a / Math.max(1, o.f)) * 100)}% (${o.a}/${o.f})`)).join("") || vazioMsg("Lance questões para ver sua performance.")}</div>`;
+        DATA.perfFiltroDisc = DATA.perfFiltroDisc || "TODAS";
+        const questoesAll = Array.isArray(DATA.questoes) ? DATA.questoes : [];
+        const discsPerf = [...new Set(questoesAll.map(q => q.disc || "Sem disciplina"))].sort((a, b) => a.localeCompare(b, "pt-BR"));
+        const discAtiva = DATA.perfFiltroDisc === "TODAS" || discsPerf.includes(DATA.perfFiltroDisc) ? DATA.perfFiltroDisc : "TODAS";
+
+        const qs = discAtiva === "TODAS"
+          ? questoesAll
+          : questoesAll.filter(q => (q.disc || "Sem disciplina") === discAtiva);
+
+        const totalQ = qs.reduce((s, q) => s + Number(q.total || 0), 0);
+        const totalA = qs.reduce((s, q) => s + Number(q.acertos || 0), 0);
+        const totalE = Math.max(0, totalQ - totalA);
+        const taxaPct = totalQ > 0 ? ((totalA / totalQ) * 100) : 0;
+        const erroPct = totalQ > 0 ? ((totalE / totalQ) * 100) : 0;
+
+        const degAcerto = totalQ > 0 ? (totalA / totalQ) * 360 : 0;
+        const roscaPerfBg = totalQ > 0
+          ? `conic-gradient(#10b981 0deg ${degAcerto.toFixed(1)}deg, #ef4444 ${degAcerto.toFixed(1)}deg 360deg)`
+          : `conic-gradient(var(--borda) 0deg 360deg)`;
+
+        const mapaDisc = {};
+        questoesAll.forEach(q => {
+          const dNome = q.disc || "Sem disciplina";
+          if (!mapaDisc[dNome]) mapaDisc[dNome] = { disc: dNome, total: 0, acertos: 0, erros: 0, registros: 0 };
+          const qTot = Number(q.total || 0);
+          const qAce = Number(q.acertos || 0);
+          mapaDisc[dNome].total += qTot;
+          mapaDisc[dNome].acertos += qAce;
+          mapaDisc[dNome].erros += Math.max(0, qTot - qAce);
+          mapaDisc[dNome].registros += 1;
+        });
+
+        const rankingPerf = Object.values(mapaDisc)
+          .filter(item => discAtiva === "TODAS" || item.disc === discAtiva)
+          .map(item => ({
+            ...item,
+            taxa: item.total > 0 ? ((item.acertos / item.total) * 100) : 0
+          }))
+          .sort((a, b) => b.total - a.total);
+
+        const ultimasQs = [...qs].slice(-12).reverse();
+
+        box.innerHTML = `
+          <div class="card" style="margin-bottom:16px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+              <div>
+                <h2 style="margin:0;"><span>Sua Performance em Questões</span></h2>
+                <p class="sub-nota" style="margin:3px 0 0;">Acompanhamento de questões resolvidas, acertos e erros</p>
+              </div>
+              <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <label class="sub-nota" for="selPerfDisc" style="font-weight:700;">Disciplina:</label>
+                <select id="selPerfDisc" onchange="filtrarPerfDisciplina(this.value)" style="min-width:210px;">
+                  <option value="TODAS" ${discAtiva === "TODAS" ? "selected" : ""}>Todas as disciplinas (${questoesAll.length} lanc.)</option>
+                  ${discsPerf.map(d => `<option value="${esc(d)}" ${discAtiva === d ? "selected" : ""}>${esc(d)}</option>`).join("")}
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="perf-kpis">
+            <div class="perf-kpi">
+              <span>Questões Resolvidas</span>
+              <strong>${totalQ}</strong>
+              <small>${qs.length} lançamento(s) registrado(s)</small>
+            </div>
+            <div class="perf-kpi acerto">
+              <span>Acertos</span>
+              <strong>${totalA}</strong>
+              <small>${taxaPct.toFixed(1).replace(".", ",")}% de aproveitamento</small>
+            </div>
+            <div class="perf-kpi erro">
+              <span>Erros</span>
+              <strong>${totalE}</strong>
+              <small>${erroPct.toFixed(1).replace(".", ",")}% de questões erradas</small>
+            </div>
+            <div class="perf-kpi">
+              <span>Taxa de Acerto Geral</span>
+              <strong>${taxaPct.toFixed(1).replace(".", ",")}%</strong>
+              <small>${totalA >= totalE ? "Saldo positivo de acertos" : "Foco em revisão de erros"}</small>
+            </div>
+          </div>
+
+          <div class="perf-grid-2">
+            <div class="card" style="margin-bottom:0;">
+              <h2>
+                <span>Acertos vs. Erros</span>
+                <span class="chip chip-prim">${taxaPct.toFixed(1).replace(".", ",")}% acerto</span>
+              </h2>
+              <p class="sub-nota" style="margin:-4px 0 14px;">Proporção entre respostas corretas e incorretas</p>
+              ${totalQ > 0 ? `
+                <div class="perf-rosca-box">
+                  <div class="perfil-rosca" style="background:${roscaPerfBg};">
+                    <div class="perfil-rosca-miolo">
+                      <strong>${taxaPct.toFixed(0)}%</strong>
+                      <span>acertos</span>
+                    </div>
+                  </div>
+                  <div class="perf-metricas-lado">
+                    <div class="perf-caixa-status">
+                      <div class="perf-caixa-topo">
+                        <span><i class="perfil-ponto" style="background:#10b981;margin-right:6px;"></i><strong>Acertos</strong></span>
+                        <strong style="color:#10b981;">${totalA} (${taxaPct.toFixed(1).replace(".", ",")}%)</strong>
+                      </div>
+                      <div class="perfil-barra-track">
+                        <div class="perfil-barra-fill" style="width:${Math.min(100, taxaPct)}%;background:#10b981;"></div>
+                      </div>
+                    </div>
+
+                    <div class="perf-caixa-status">
+                      <div class="perf-caixa-topo">
+                        <span><i class="perfil-ponto" style="background:#ef4444;margin-right:6px;"></i><strong>Erros</strong></span>
+                        <strong style="color:#ef4444;">${totalE} (${erroPct.toFixed(1).replace(".", ",")}%)</strong>
+                      </div>
+                      <div class="perfil-barra-track">
+                        <div class="perfil-barra-fill" style="width:${Math.min(100, erroPct)}%;background:#ef4444;"></div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="perf-barra-dupla" title="Acertos: ${totalA} | Erros: ${totalE}">
+                  <div style="width:${Math.min(100, taxaPct)}%;background:#10b981;"></div>
+                  <div style="width:${Math.min(100, erroPct)}%;background:#ef4444;"></div>
+                </div>
+                <div class="sub-nota" style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+                  <span>Total avaliado: <strong>${totalQ} questão(ões)</strong></span>
+                  <span>Diferença (Acertos - Erros): <strong>${totalA - totalE >= 0 ? "+" : ""}${totalA - totalE}</strong></span>
+                </div>
+              ` : vazioMsg("Registre questões resolvidas na aba Questões para visualizar seus acertos e erros.")}
+            </div>
+
+            <div class="card" style="margin-bottom:0;">
+              <h2>
+                <span>Desempenho por Disciplina</span>
+                <span class="chip">${rankingPerf.length} matéria(s)</span>
+              </h2>
+              <p class="sub-nota" style="margin:-4px 0 14px;">Aproveitamento e volume de questões por matéria</p>
+              ${rankingPerf.length ? rankingPerf.map(item => {
+                const pAce = item.total > 0 ? (item.acertos / item.total) * 100 : 0;
+                const pErr = item.total > 0 ? (item.erros / item.total) * 100 : 0;
+                return `
+                  <div class="perf-disc-card">
+                    <div class="perf-disc-hdr">
+                      <strong>${esc(item.disc)}</strong>
+                      <span class="perf-disc-pct">${item.taxa.toFixed(1).replace(".", ",")}%</span>
+                    </div>
+                    <div class="perf-barra-dupla" style="margin:6px 0;">
+                      <div style="width:${Math.min(100, pAce)}%;background:#10b981;"></div>
+                      <div style="width:${Math.min(100, pErr)}%;background:#ef4444;"></div>
+                    </div>
+                    <div class="perf-disc-rodape">
+                      <span>Total: <strong>${item.total}</strong></span>
+                      <span style="color:#10b981;">Acertos: <strong>${item.acertos}</strong></span>
+                      <span style="color:#ef4444;">Erros: <strong>${item.erros}</strong></span>
+                    </div>
+                  </div>
+                `;
+              }).join("") : vazioMsg("Nenhuma disciplina com questões lançadas ainda.")}
+            </div>
+          </div>
+
+          <div class="card" style="margin-top:16px;">
+            <h2>
+              <span>Histórico Recente de Questões</span>
+              <span class="sub-nota">Últimos ${ultimasQs.length} lançamento(s)</span>
+            </h2>
+            <div class="table-scroll">
+              <table class="tb">
+                <thead>
+                  <tr>
+                    <th>Disciplina</th>
+                    <th>Assunto / Bloco</th>
+                    <th>Total</th>
+                    <th>Acertos</th>
+                    <th>Erros</th>
+                    <th>Taxa</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${ultimasQs.length ? ultimasQs.map(q => {
+                    const qTot = Number(q.total || 0);
+                    const qAce = Number(q.acertos || 0);
+                    const qErr = Math.max(0, qTot - qAce);
+                    const qTaxa = qTot > 0 ? ((qAce / qTot) * 100).toFixed(1).replace(".", ",") + "%" : "0,0%";
+                    return `
+                      <tr>
+                        <td><strong>${esc(q.disc || "Sem disciplina")}</strong></td>
+                        <td>${esc(q.assunto || q.tema || "—")}</td>
+                        <td>${qTot}</td>
+                        <td style="color:#10b981;"><strong>${qAce}</strong></td>
+                        <td style="color:#ef4444;"><strong>${qErr}</strong></td>
+                        <td><span class="chip chip-prim">${qTaxa}</span></td>
+                      </tr>
+                    `;
+                  }).join("") : `<tr><td colspan="6" class="sub-nota">Nenhuma questão lançada ainda.</td></tr>`}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
       } else {
         box.innerHTML = `<div class="card"><h2><span>Resultados de Simulados</span></h2>${DATA.simulados.length ? DATA.simulados.map(s => barra(`${s.nome} (${s.data})`, (s.acertos / Math.max(1, s.total)) * 100, `${s.acertos}/${s.total}`)).join("") : vazioMsg("Cadastre simulados em Questões → Simulados.")}</div>`;
       }
@@ -4079,6 +4301,10 @@
       DATA.horasFiltroDiscs = escolhidas;
       DATA.horasModalDiscAberto = false;
       salvar();
+      render();
+    };
+    window.filtrarPerfDisciplina = disc => {
+      DATA.perfFiltroDisc = disc || "TODAS";
       render();
     };
   </script>
