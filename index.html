@@ -2346,10 +2346,224 @@
         const mx = Math.max(1, ...dias.map(d => DATA.cron[isoD(d)] || 0));
         box.innerHTML = `<div class="card"><h2><span>Horas Líquidas (cronômetro) — 14 dias</span></h2>${dias.map(d => { const v = DATA.cron[isoD(d)] || 0; return barra(d.toLocaleDateString("pt-BR").slice(0, 5), (v / mx) * 100, fmtTempoMin(v)); }).join("")}</div>`;
       } else if (subDesempenho === "perfil") {
-        const m = {};
-        feitosPlano().forEach(x => { m[x.status] = (m[x.status] || 0) + Number(x.min || 0); });
-        const tot = Object.values(m).reduce((a, b) => a + b, 0) || 1;
-        box.innerHTML = `<div class="card"><h2><span>Perfil dos Estudos (por tipo)</span></h2>${Object.keys(m).map(k => barra(k, (m[k] / tot) * 100, fmtTempoMin(m[k]))).join("") || vazioMsg("Conclua metas para ver seu perfil.")}</div>`;
+        const etapasConfig = [
+          { key: "Estudo",    label: "Estudo",    cor: "#10b981", badgeBg: "rgba(16, 185, 129, 0.14)" },
+          { key: "Exercicio", label: "Exercício", cor: "#8b5cf6", badgeBg: "rgba(139, 92, 246, 0.14)" },
+          { key: "Revisao",   label: "Revisão",   cor: "#eab308", badgeBg: "rgba(234, 179, 8, 0.16)" },
+          { key: "Resumo",    label: "Resumo",    cor: "#06b6d4", badgeBg: "rgba(6, 182, 212, 0.14)" }
+        ];
+
+        const feitos = feitosPlano();
+        const porEtapa = { Estudo: 0, Exercicio: 0, Revisao: 0, Resumo: 0 };
+        const porDisciplina = {};
+
+        feitos.forEach(item => {
+          const st = etapasConfig.some(e => e.key === item.status) ? item.status : "Estudo";
+          const mins = Number(item.min || 0);
+          porEtapa[st] = (porEtapa[st] || 0) + mins;
+
+          const disc = item.disc || "Sem disciplina";
+          if (!porDisciplina[disc]) {
+            porDisciplina[disc] = { nome: disc, Estudo: 0, Exercicio: 0, Revisao: 0, Resumo: 0, total: 0 };
+          }
+          porDisciplina[disc][st] += mins;
+          porDisciplina[disc].total += mins;
+        });
+
+        const totalMinGeral = Object.values(porEtapa).reduce((acc, v) => acc + v, 0);
+        const totalAssuntos = DATA.materias.reduce((acc, mat) => acc + (mat.assuntos || []).length, 0);
+        const assuntosEstudados = DATA.materias.reduce(
+          (acc, mat) => acc + (mat.assuntos || []).filter(a => a.estudado).length,
+          0
+        );
+        const cumprimentoPct = totalAssuntos > 0 ? ((assuntosEstudados / totalAssuntos) * 100) : 0;
+
+        const maxEtapaMin = Math.max(1, ...etapasConfig.map(e => porEtapa[e.key] || 0));
+
+        // Monta gradiente cônico limpo para o gráfico de rosca das etapas
+        let anguloAcum = 0;
+        const fatiasRosca = totalMinGeral > 0
+          ? etapasConfig
+              .filter(e => (porEtapa[e.key] || 0) > 0)
+              .map(e => {
+                const ini = anguloAcum;
+                const deg = ((porEtapa[e.key] || 0) / totalMinGeral) * 360;
+                anguloAcum += deg;
+                return `${e.cor} ${ini.toFixed(1)}deg ${anguloAcum.toFixed(1)}deg`;
+              })
+          : [];
+        const roscaBg = fatiasRosca.length
+          ? `conic-gradient(${fatiasRosca.join(", ")})`
+          : `conic-gradient(var(--borda) 0deg 360deg)`;
+
+        const disciplinasOrdenadas = Object.values(porDisciplina).sort((a, b) => b.total - a.total);
+        const maxDiscMin = Math.max(1, ...disciplinasOrdenadas.map(d => d.total));
+
+        const cardsPorEtapa = etapasConfig.map(et => {
+          const mins = porEtapa[et.key] || 0;
+          const pct = totalMinGeral > 0 ? ((mins / totalMinGeral) * 100) : 0;
+          const topMats = disciplinasOrdenadas
+            .filter(d => d[et.key] > 0)
+            .slice(0, 4);
+
+          return `
+            <div class="perfil-modalidade-card">
+              <div class="perfil-mod-topo">
+                <span class="perfil-mod-titulo">
+                  <i class="perfil-ponto" style="background:${et.cor};"></i>
+                  ${esc(et.label)}
+                </span>
+                <span class="perfil-mod-badge" style="background:${et.badgeBg};color:${et.cor};">
+                  ${fmtHorasDec(mins)}h
+                </span>
+              </div>
+              <div class="perfil-mod-sub">
+                ${esc(fmtTempoMin(mins))} · <strong>${pct.toFixed(1).replace(".", ",")}%</strong> do tempo concluído
+              </div>
+              <div class="perfil-barra-track">
+                <div class="perfil-barra-fill" style="width:${Math.min(100, pct)}%;background:${et.cor};"></div>
+              </div>
+              <div class="perfil-mini-lista">
+                ${topMats.length
+                  ? topMats.map(dm => `
+                      <div class="perfil-mini-row">
+                        <span class="perfil-mini-nome" title="${esc(dm.nome)}">${esc(dm.nome)}</span>
+                        <strong class="perfil-mini-val">${fmtHorasDec(dm[et.key])}h</strong>
+                      </div>
+                    `).join("")
+                  : `<div class="sub-nota" style="font-size:0.76rem;">Sem horas concluídas nesta modalidade.</div>`
+                }
+              </div>
+            </div>
+          `;
+        }).join("");
+
+        box.innerHTML = `
+          <div class="perfil-kpis">
+            <div class="perfil-kpi">
+              <span>Tempo Total Concluído</span>
+              <strong>${esc(fmtHorasDec(totalMinGeral))}h</strong>
+              <small>${esc(fmtTempoMin(totalMinGeral))} em metas feitas</small>
+            </div>
+            <div class="perfil-kpi">
+              <span>Cumprimento do Plano</span>
+              <strong>${cumprimentoPct.toFixed(1).replace(".", ",")}%</strong>
+              <small>${assuntosEstudados} de ${totalAssuntos} assunto(s) concluídos</small>
+            </div>
+            <div class="perfil-kpi">
+              <span>Modalidade Principal</span>
+              <strong>${esc((etapasConfig.slice().sort((a, b) => (porEtapa[b.key] || 0) - (porEtapa[a.key] || 0))[0] || {}).label || "Estudo")}</strong>
+              <small>Maior carga horária acumulada</small>
+            </div>
+            <div class="perfil-kpi">
+              <span>Disciplinas Estudadas</span>
+              <strong>${disciplinasOrdenadas.length}</strong>
+              <small>Com pelo menos 1 meta concluída</small>
+            </div>
+          </div>
+
+          <div class="perfil-grid-principal">
+            <div class="card" style="margin-bottom:0;">
+              <h2>
+                <span>Etapas de Estudo (em horas)</span>
+                <span class="chip chip-prim">Total: ${esc(fmtHorasDec(totalMinGeral))}h</span>
+              </h2>
+              <p class="sub-nota" style="margin:-4px 0 16px;">Comparativo direto de horas concluídas por modalidade</p>
+              <div class="perfil-barras-verticais">
+                ${etapasConfig.map(et => {
+                  const mins = porEtapa[et.key] || 0;
+                  const altPct = mins > 0 ? Math.max(8, Math.round((mins / maxEtapaMin) * 100)) : 0;
+                  return `
+                    <div class="perfil-col-item">
+                      <span class="perfil-col-val">${fmtHorasDec(mins)}h</span>
+                      <div class="perfil-col-trilho">
+                        <div class="perfil-col-barra" style="height:${altPct}%;background:${et.cor};"></div>
+                      </div>
+                      <span class="perfil-col-lbl">${esc(et.label)}</span>
+                    </div>
+                  `;
+                }).join("")}
+              </div>
+            </div>
+
+            <div class="card" style="margin-bottom:0;">
+              <h2>
+                <span>Distribuição do Perfil</span>
+                <span class="chip">${feitos.length} meta(s)</span>
+              </h2>
+              <p class="sub-nota" style="margin:-4px 0 16px;">Proporção percentual de cada frente no seu tempo</p>
+              <div class="perfil-rosca-wrap">
+                <div class="perfil-rosca" style="background:${roscaBg};">
+                  <div class="perfil-rosca-miolo">
+                    <strong>${esc(fmtHorasDec(totalMinGeral))}h</strong>
+                    <span>concluídas</span>
+                  </div>
+                </div>
+                <div class="perfil-legenda-lista">
+                  ${etapasConfig.map(et => {
+                    const mins = porEtapa[et.key] || 0;
+                    const pct = totalMinGeral > 0 ? ((mins / totalMinGeral) * 100).toFixed(1).replace(".", ",") : "0,0";
+                    return `
+                      <div class="perfil-leg-linha">
+                        <span class="perfil-leg-esq">
+                          <i class="perfil-ponto" style="background:${et.cor};"></i>
+                          <span>${esc(et.label)}</span>
+                        </span>
+                        <span class="perfil-leg-dir">
+                          <strong>${fmtHorasDec(mins)}h</strong>
+                          <small>(${pct}%)</small>
+                        </span>
+                      </div>
+                    `;
+                  }).join("")}
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="card" style="margin-top:16px;">
+            <h2>
+              <span>Horas por Modalidade e Disciplina</span>
+              <span class="sub-nota">Detalhamento de Estudo, Exercício, Revisão e Resumo</span>
+            </h2>
+            <div class="perfil-mods-grid">
+              ${cardsPorEtapa}
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>
+              <span>Etapas por Disciplina</span>
+              <span class="sub-nota">Carga horária acumulada por matéria</span>
+            </h2>
+            ${disciplinasOrdenadas.length ? disciplinasOrdenadas.map(dm => {
+              const pEst = (dm.Estudo / maxDiscMin) * 100;
+              const pExe = (dm.Exercicio / maxDiscMin) * 100;
+              const pRev = (dm.Revisao / maxDiscMin) * 100;
+              const pRes = (dm.Resumo / maxDiscMin) * 100;
+              return `
+                <div class="perfil-disc-item">
+                  <div class="perfil-disc-topo">
+                    <strong>${esc(dm.nome)}</strong>
+                    <span class="perfil-disc-total">${fmtHorasDec(dm.total)}h (${esc(fmtTempoMin(dm.total))})</span>
+                  </div>
+                  <div class="perfil-stack-track" title="Estudo: ${fmtHorasDec(dm.Estudo)}h | Exercício: ${fmtHorasDec(dm.Exercicio)}h | Revisão: ${fmtHorasDec(dm.Revisao)}h | Resumo: ${fmtHorasDec(dm.Resumo)}h">
+                    <div style="width:${pEst}%;background:#10b981;"></div>
+                    <div style="width:${pExe}%;background:#8b5cf6;"></div>
+                    <div style="width:${pRev}%;background:#eab308;"></div>
+                    <div style="width:${pRes}%;background:#06b6d4;"></div>
+                  </div>
+                  <div class="perfil-disc-tags">
+                    <span><i class="perfil-ponto-sm" style="background:#10b981;"></i>Estudo: <strong>${fmtHorasDec(dm.Estudo)}h</strong></span>
+                    <span><i class="perfil-ponto-sm" style="background:#8b5cf6;"></i>Exercício: <strong>${fmtHorasDec(dm.Exercicio)}h</strong></span>
+                    <span><i class="perfil-ponto-sm" style="background:#eab308;"></i>Revisão: <strong>${fmtHorasDec(dm.Revisao)}h</strong></span>
+                    <span><i class="perfil-ponto-sm" style="background:#06b6d4;"></i>Resumo: <strong>${fmtHorasDec(dm.Resumo)}h</strong></span>
+                  </div>
+                </div>
+              `;
+            }).join("") : vazioMsg("Conclua metas diárias para visualizar o gráfico por disciplina.")}
+          </div>
+        `;
       } else if (subDesempenho === "performance") {
         const m = {};
         DATA.questoes.forEach(q => { const o = m[q.disciplina] = m[q.disciplina] || { f: 0, a: 0 }; o.f += Number(q.feitas || 0); o.a += Number(q.acertos || 0); });
