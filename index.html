@@ -1999,6 +1999,25 @@
 
       return "E";
     }
+      function inicialPrimeiroNomeEstudante() {
+      const candidatos = [
+        DATA?.perfil?.nome,
+        DATA?.usuario?.nome,
+        DATA?.nome,
+        DATA?.conta?.nome,
+        window.auth?.currentUser?.displayName
+      ];
+
+      for (const bruto of candidatos) {
+        const limpo = String(bruto || "").trim();
+        if (!limpo) continue;
+        const primeiroNome = limpo.split(/\s+/)[0] || "";
+        const letra = primeiroNome.trim().charAt(0).toUpperCase();
+        if (letra) return letra;
+      }
+
+      return "E";
+    }
       atualizarInicialLogoEstudante();
       if (!usuarioAtual) return;
       sincronizarEstado({ regenerar: false });
