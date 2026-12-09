@@ -2321,21 +2321,29 @@ function diasSemanaDomSab(dataRefISO) {
               ${datas.map((dtISO, dIdx) => {
                 const itens = DATA.agenda[dtISO] || [];
                 const vazios = Math.max(0, maxItens - itens.length);
+                const ehAnterior = dtISO < hojeISO();
                 return `
-                  <div class="dia-col" ondragover="event.preventDefault()" ondrop="soltarBloco('${dtISO}')">
+                  <div class="dia-col resumo-somente-leitura">
                     <div class="dia-head" ${dtISO === hojeISO() ? 'style="outline:2px solid var(--primaria);outline-offset:2px;"' : ""}>
                       <span class="dia-nome">${esc(NOMES_DIAS[dIdx])}</span>
                       <span class="dia-data">${esc(isoParaBR(dtISO))}</span>
                     </div>
-                    ${itens.map((it, iIdx) => {
-                      const st = statusEfetivo(it, dtISO);
-                      const editavel = !it.feito && dtISO >= hojeISO();
+                    ${itens.map(it => {
+                      const stBase = statusEfetivo(it, dtISO);
+                      const cumprido = Boolean(it.feito) || stBase === "Cumprido";
+                      const atrasado = !cumprido && ehAnterior;
+                      const rotuloStatus = cumprido
+                        ? "Cumprido"
+                        : atrasado
+                          ? "Atrasado"
+                          : (stBase === "Exercicio" ? "Exercício" : stBase === "Revisao" ? "Revisão" : stBase);
+                      const classeStatus = cumprido ? "Cumprido" : atrasado ? "Atrasado" : stBase;
                       return `
-                        <div class="bloco-aula st-${esc(st)} ${destacarEditaveisSemana && editavel ? "editavel-destaque" : ""}" draggable="${editavel ? "true" : "false"}" onclick="clicarConcluirMeta('${esc(it.id)}', '${dtISO}')" ondragstart="pegarBloco('${dtISO}', ${iIdx})">
+                        <div class="bloco-aula st-${esc(classeStatus)} ${cumprido ? "resumo-card-cumprido" : ""}">
                           <div>
-                            <strong>${esc(it.disc)}</strong>
-                            <span class="bloco-ass">${esc(it.ass)}</span>
-                            <span class="bloco-tipo">${esc(st === "Exercicio" ? "Exercício" : st === "Revisao" ? "Revisão" : st)}</span>
+                            <strong class="resumo-titulo-txt">${esc(it.disc)}</strong>
+                            <span class="bloco-ass resumo-aula-txt">${esc(it.ass)}</span>
+                            <span class="bloco-tipo">${esc(rotuloStatus)}</span>
                           </div>
                           <span class="pill-mins">${Number(it.min || 0)} mins</span>
                         </div>
