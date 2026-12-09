@@ -716,6 +716,36 @@
     .perfil-stack-track { height: 10px; background: var(--borda); border-radius: 999px; overflow: hidden; display: flex; margin-bottom: 8px; }
     .perfil-stack-track > div { height: 100%; transition: width 0.25s ease; }
     .perfil-disc-tags { display: flex; flex-wrap: wrap; gap: 14px; font-size: 0.75rem; color: var(--texto-2); }
+    .tempos-top-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-bottom: 16px; }
+    .tempos-kpi-card { background: var(--card); border: 1px solid var(--borda); border-radius: 14px; padding: 20px; box-shadow: var(--sombra); display: flex; flex-direction: column; gap: 6px; }
+    .tempos-kpi-card span { font-size: 0.92rem; font-weight: 600; color: var(--texto-2); }
+    .tempos-kpi-card strong { font-size: 2.1rem; font-weight: 800; color: var(--texto); line-height: 1.1; }
+    .tempos-kpi-card small { font-size: 0.76rem; color: var(--texto-2); }
+
+    .tempos-grafico-card { position: relative; }
+    .tempos-grafico-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 14px; }
+    .tempos-filtro-acoes { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+    .tempos-chart-scroll { overflow-x: auto; padding: 10px 4px 8px; }
+    .tempos-chart-area { display: flex; align-items: flex-end; gap: 10px; height: 225px; padding: 20px 8px 10px; border-bottom: 1px solid var(--borda); }
+    .tempos-barra-col { flex: 1; min-width: 36px; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 6px; }
+    .tempos-barra-val { font-size: 0.68rem; font-weight: 700; color: var(--texto); white-space: nowrap; }
+    .tempos-barra-trilho { width: 100%; max-width: 22px; height: 145px; display: flex; align-items: flex-end; justify-content: center; }
+    .tempos-barra-fill { width: 100%; background: #0284c7; border-radius: 4px 4px 0 0; transition: height 0.2s ease; min-height: 4px; }
+    .tempos-barra-data { font-size: 0.66rem; color: var(--texto-2); white-space: nowrap; text-align: center; }
+
+    .tempos-legenda-rodape { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 12px; font-size: 0.78rem; color: var(--texto-2); flex-wrap: wrap; }
+    .tempos-ponto-azul { width: 9px; height: 9px; border-radius: 50%; background: #0284c7; display: inline-block; margin-right: 6px; }
+
+    .tempos-periodo-backdrop { position: fixed; inset: 0; background: rgba(10, 15, 28, 0.55); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 70; }
+    .tempos-periodo-modal { background: var(--card); border: 1px solid var(--borda); border-radius: 14px; width: 100%; max-width: 540px; padding: 20px; box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35); }
+    .tempos-periodo-hdr { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; font-size: 1.05rem; }
+    .tempos-meses-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: 8px; max-height: 240px; overflow-y: auto; padding: 4px 0; }
+    .tempos-mes-item { display: flex; align-items: center; gap: 7px; padding: 8px 10px; border-radius: 9px; border: 1px solid var(--borda); background: var(--card-2); font-size: 0.82rem; font-weight: 600; cursor: pointer; }
+    .tempos-mes-item.ativo { border-color: var(--primaria); background: var(--primaria-suave); }
+    .tempos-mes-item input { width: auto; margin: 0; cursor: pointer; }
+    .tempos-mes-item small { color: var(--texto-2); font-size: 0.72rem; margin-left: auto; }
+    .tempos-periodo-ftr { display: flex; justify-content: flex-end; gap: 8px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--borda); }
   </style>
 </head>
 <body data-accent="royal">
@@ -2390,10 +2420,187 @@
           `).join("") : `<div class="card"><p class="sub-nota" style="margin:0;">Adicione matérias e assuntos em <strong>Meu Plano → Editar Matérias</strong>.</p></div>`}
         `;
       } else if (subDesempenho === "tempos") {
-        const m = {};
-        feitosPlano().forEach(x => { m[x.disc] = (m[x.disc] || 0) + Number(x.min || 0); });
-        const nomes = [...new Set([...Object.keys(m), ...Object.keys(DATA.tempos || {})])];
-        box.innerHTML = `<div class="card"><h2><span>Tempos de Estudo por Disciplina</span></h2><div class="table-scroll"><table class="tb"><thead><tr><th>Disciplina</th><th>Metas concluídas</th><th>Cronometrado</th></tr></thead><tbody>${nomes.map(n => `<tr><td><strong>${esc(n)}</strong></td><td>${fmtTempoMin(m[n] || 0)}</td><td>${fmtTempoMin(DATA.tempos[n] || 0)}</td></tr>`).join("") || `<tr><td colspan="3" class="sub-nota">Sem dados ainda.</td></tr>`}</tbody></table></div></div>`;
+        DATA.temposFiltroMeses = Array.isArray(DATA.temposFiltroMeses) ? DATA.temposFiltroMeses : null;
+        DATA.temposModalPeriodoAberto = !!DATA.temposModalPeriodoAberto;
+
+        const nomesMeses = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+        const chaveMesDeISO = iso => {
+          if (!iso || typeof iso !== "string" || iso.length < 7) return null;
+          const [ano, mes] = iso.split("-");
+          const idx = Number(mes) - 1;
+          if (!ano || idx < 0 || idx > 11) return null;
+          return `${nomesMeses[idx]}/${ano}`;
+        };
+        const labelMesCurto = chave => {
+          const [m, a] = String(chave).split("/");
+          return a ? `${m}/${a.slice(-2)}` : chave;
+        };
+
+        const feitos = feitosPlano();
+        const minPorMetaDisc = {};
+        feitos.forEach(x => {
+          minPorMetaDisc[x.disc] = (minPorMetaDisc[x.disc] || 0) + Number(x.min || 0);
+        });
+
+        const nomesDiscs = [...new Set([...Object.keys(minPorMetaDisc), ...Object.keys(DATA.tempos || {})])];
+
+        // Mapa de minutos por dia (histórico + cronômetro)
+        const minPorDia = {};
+        Object.entries(DATA.historico || {}).forEach(([dt, v]) => {
+          const val = Number(v || 0);
+          if (val > 0) minPorDia[dt] = (minPorDia[dt] || 0) + val;
+        });
+        Object.entries(DATA.cron || {}).forEach(([dt, v]) => {
+          const val = Number(v || 0);
+          if (val > 0 && !DATA.historico?.[dt]) {
+            minPorDia[dt] = (minPorDia[dt] || 0) + Math.round(val);
+          }
+        });
+
+        const datasOrdenadas = Object.keys(minPorDia).sort();
+        const mesesDisponiveis = [...new Set(datasOrdenadas.map(chaveMesDeISO).filter(Boolean))];
+        const mesesSelecionados = DATA.temposFiltroMeses === null
+          ? mesesDisponiveis
+          : DATA.temposFiltroMeses.filter(m => mesesDisponiveis.includes(m));
+
+        const datasFiltradas = datasOrdenadas.filter(dt => {
+          const ch = chaveMesDeISO(dt);
+          if (!ch) return false;
+          return mesesSelecionados.includes(ch);
+        });
+
+        const totalMinFiltrado = datasFiltradas.reduce((s, dt) => s + Number(minPorDia[dt] || 0), 0);
+        const diasEstudoFiltrados = datasFiltradas.length;
+        const mediaDiariaMin = diasEstudoFiltrados > 0 ? Math.round(totalMinFiltrado / diasEstudoFiltrados) : 0;
+
+        // Semana atual do plano (a partir da data de início ou primeira data registrada)
+        const baseSemanaISO = (parseISO(DATA.perfil.dataInicio) ? DATA.perfil.dataInicio : (datasOrdenadas[0] || hojeISO()));
+        const diffDias = Math.max(0, Math.floor((parseISO(hojeISO()) - parseISO(baseSemanaISO)) / 86400000));
+        const semanaAtualNum = Math.floor(diffDias / 7) + 1;
+
+        const maxDiaMin = Math.max(1, ...datasFiltradas.map(dt => Number(minPorDia[dt] || 0)));
+        const todosMarcados = mesesDisponiveis.length > 0 && mesesSelecionados.length === mesesDisponiveis.length;
+        const resumoPeriodoTxt = !mesesDisponiveis.length
+          ? "Sem períodos"
+          : todosMarcados
+            ? "Todos os períodos"
+            : mesesSelecionados.length
+              ? mesesSelecionados.join(", ")
+              : "Nenhum selecionado";
+
+        box.innerHTML = `
+          <div class="tempos-top-kpis">
+            <div class="tempos-kpi-card">
+              <span>Você está na semana</span>
+              <strong>${semanaAtualNum}</strong>
+              <small>Contagem contínua no plano</small>
+            </div>
+            <div class="tempos-kpi-card">
+              <span>Horas de Atividades</span>
+              <strong>${esc(fmtHorasDec(totalMinFiltrado))}h</strong>
+              <small>${esc(fmtTempoMin(totalMinFiltrado))} no período filtrado</small>
+            </div>
+            <div class="tempos-kpi-card">
+              <span>Dias de Estudo</span>
+              <strong>${diasEstudoFiltrados}</strong>
+              <small>Média de ${esc(fmtTempoMin(mediaDiariaMin))} / dia ativo</small>
+            </div>
+          </div>
+
+          <div class="card tempos-grafico-card">
+            <div class="tempos-grafico-head">
+              <div>
+                <h2 style="margin:0;"><span>Horas de Atividades por Dia</span></h2>
+                <p class="sub-nota" style="margin:3px 0 0;">Período ativo: <strong>${esc(resumoPeriodoTxt)}</strong> · Valores em horas</p>
+              </div>
+              <div class="tempos-filtro-acoes">
+                <button type="button" class="btn btn-ghost btn-sm" onclick="aplicarAtalhoPeriodoTempos('todos')">Todos</button>
+                <button type="button" class="btn btn-ghost btn-sm" onclick="aplicarAtalhoPeriodoTempos('recentes')">Últimos 2 meses</button>
+                <button type="button" class="btn btn-primario btn-sm" onclick="alternarModalPeriodoTempos(true)">▼ Período (${mesesSelecionados.length}/${mesesDisponiveis.length})</button>
+              </div>
+            </div>
+
+            ${datasFiltradas.length ? `
+              <div class="tempos-chart-scroll">
+                <div class="tempos-chart-area" style="min-width:${Math.max(680, datasFiltradas.length * 46)}px;">
+                  ${datasFiltradas.map(dt => {
+                    const mins = Number(minPorDia[dt] || 0);
+                    const horasNum = mins / 60;
+                    const altPct = Math.max(6, Math.round((mins / maxDiaMin) * 100));
+                    const dtObj = parseISO(dt);
+                    const diaSemCurto = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"][dtObj ? dtObj.getDay() : 0];
+                    const rotuloData = `${isoParaBR(dt).slice(0, 5)} · ${diaSemCurto}`;
+                    return `
+                      <div class="tempos-barra-col" title="${isoParaBR(dt)} (${diaSemCurto}): ${fmtTempoMin(mins)}">
+                        <span class="tempos-barra-val">${horasNum >= 10 ? horasNum.toFixed(0) : horasNum.toFixed(1).replace(".", ",")}</span>
+                        <div class="tempos-barra-trilho">
+                          <div class="tempos-barra-fill" style="height:${altPct}%;"></div>
+                        </div>
+                        <span class="tempos-barra-data">${esc(rotuloData)}</span>
+                      </div>
+                    `;
+                  }).join("")}
+                </div>
+              </div>
+            ` : `<div class="aviso-box" style="margin:12px 0 0;">Nenhum dia de estudo encontrado para o período selecionado.</div>`}
+
+            <div class="tempos-legenda-rodape">
+              <span><i class="tempos-ponto-azul"></i>Horas de Estudo</span>
+              <span>${datasFiltradas.length} dia(s) exibido(s)</span>
+            </div>
+
+            ${DATA.temposModalPeriodoAberto ? `
+              <div class="tempos-periodo-backdrop" onclick="if(event.target===this)alternarModalPeriodoTempos(false)">
+                <div class="tempos-periodo-modal">
+                  <div class="tempos-periodo-hdr">
+                    <strong>Período</strong>
+                    <button type="button" class="btn btn-ghost btn-sm" onclick="alternarModalPeriodoTempos(false)">✕</button>
+                  </div>
+
+                  <label class="pers-check-lbl" style="margin-bottom:10px;">
+                    <input type="checkbox" id="chkPeriodoTodos" ${todosMarcados ? "checked" : ""} onchange="toggleTodosPeriodosTempos(this.checked)" />
+                    <span>Selecionar todos</span>
+                  </label>
+
+                  <div class="sub-nota" style="font-weight:700;margin-bottom:8px;">Pesquisar Período</div>
+                  <div class="tempos-meses-grid">
+                    ${mesesDisponiveis.length ? mesesDisponiveis.map(mChave => {
+                      const marcado = mesesSelecionados.includes(mChave);
+                      const qtdDiasMes = datasOrdenadas.filter(d => chaveMesDeISO(d) === mChave).length;
+                      return `
+                        <label class="tempos-mes-item ${marcado ? "ativo" : ""}">
+                          <input type="checkbox" class="chk-periodo-mes" value="${esc(mChave)}" ${marcado ? "checked" : ""} />
+                          <span>${esc(mChave)}</span>
+                          <small>(${qtdDiasMes}d)</small>
+                        </label>
+                      `;
+                    }).join("") : `<span class="sub-nota">Ainda não há meses registrados.</span>`}
+                  </div>
+
+                  <div class="tempos-periodo-ftr">
+                    <button type="button" class="btn btn-ghost" onclick="alternarModalPeriodoTempos(false)">Cancelar</button>
+                    <button type="button" class="btn btn-primario" onclick="confirmarFiltroPeriodoTempos()">Ok</button>
+                  </div>
+                </div>
+              </div>
+            ` : ""}
+          </div>
+
+          <div class="card">
+            <h2><span>Tempos de Estudo por Disciplina</span></h2>
+            <div class="table-scroll">
+              <table class="tb">
+                <thead><tr><th>Disciplina</th><th>Metas concluídas</th><th>Cronometrado</th></tr></thead>
+                <tbody>
+                  ${nomesDiscs.length
+                    ? nomesDiscs.map(n => `<tr><td><strong>${esc(n)}</strong></td><td>${fmtTempoMin(minPorMetaDisc[n] || 0)}</td><td>${fmtTempoMin((DATA.tempos || {})[n] || 0)}</td></tr>`).join("")
+                    : `<tr><td colspan="3" class="sub-nota">Sem dados ainda.</td></tr>`
+                  }
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
       } else if (subDesempenho === "liquidas") {
         const dias = Array.from({ length: 14 }, (_, i) => { const d = new Date(); d.setDate(d.getDate() - 13 + i); return d; });
         const mx = Math.max(1, ...dias.map(d => DATA.cron[isoD(d)] || 0));
@@ -3515,6 +3722,45 @@
 
     window.excluirQuestao = id => { DATA.questoes = DATA.questoes.filter(q => q.id !== id); salvar(); render(); };
     window.mudarStatusEdital = (k, st) => { DATA.editalStatusManual[k] = st; salvar(); };
+    window.alternarModalPeriodoTempos = aberto => {
+      DATA.temposModalPeriodoAberto = !!aberto;
+      render();
+    };
+    window.toggleTodosPeriodosTempos = marcado => {
+      document.querySelectorAll(".chk-periodo-mes").forEach(chk => {
+        chk.checked = !!marcado;
+      });
+    };
+    window.confirmarFiltroPeriodoTempos = () => {
+      const escolhidos = [...document.querySelectorAll(".chk-periodo-mes")]
+        .filter(chk => chk.checked)
+        .map(chk => chk.value);
+      DATA.temposFiltroMeses = escolhidos;
+      DATA.temposModalPeriodoAberto = false;
+      salvar();
+      render();
+    };
+    window.aplicarAtalhoPeriodoTempos = tipo => {
+      const nomesMeses = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+      const mesesOrdenados = [...new Set(
+        Object.keys(DATA.historico || {})
+          .filter(dt => Number(DATA.historico[dt] || 0) > 0)
+          .sort()
+          .map(iso => {
+            const [ano, mes] = iso.split("-");
+            const idx = Number(mes) - 1;
+            return (ano && idx >= 0 && idx <= 11) ? `${nomesMeses[idx]}/${ano}` : null;
+          })
+          .filter(Boolean)
+      )];
+      if (tipo === "todos") {
+        DATA.temposFiltroMeses = null;
+      } else if (tipo === "recentes") {
+        DATA.temposFiltroMeses = mesesOrdenados.slice(-2);
+      }
+      salvar();
+      render();
+    };
   </script>
 </body>
 </html>
