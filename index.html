@@ -1984,15 +1984,31 @@
           fim = d; rest -= dur;
         };
         while (rest >= 20 && g++ < 150) {
-          const i = elig.findIndex(t => t.min <= rest);
-          if (i >= 0) { const t = elig.splice(i, 1)[0]; colocar(t.mat, t.a.nome, t.a.id, t.status, t.k, t.min); continue; }
-          if (!algum()) break;
-          const cand = ordem.filter(m => fila[m.id].length).slice(0, limite);
-          const mat = cand[cur++ % cand.length], prox = fila[mat.id][0], dur = Math.min(prox.min, rest, prox.bloco);
-          colocar(mat, prox.a ? prox.a.nome : "Estudo teórico e revisão", prox.a ? prox.a.id : null, "Estudo", "Estudo", dur);
+        const cand = ordem.filter(m => fila[m.id].length).slice(0, limite);
+        const jaNoDia = new Set((mapa[d] || []).map(x => x.disc));
+        const matAlternada = cand.find(m => !jaNoDia.has(m.nome)) || (cand.length ? cand[cur++ % cand.length] : null);
+
+        if (matAlternada) {
+          const prox = fila[matAlternada.id][0];
+          const dur = Math.min(prox.min, rest, prox.bloco);
+          colocar(matAlternada, prox.a ? prox.a.nome : "Estudo teórico e revisão", prox.a ? prox.a.id : null, "Estudo", "Estudo", dur);
           prox.min -= dur;
-          if (prox.min <= 0) { fila[mat.id].shift(); if (prox.a) agendarFollow(mat, prox.a, d); }
+          if (prox.min <= 0) {
+            fila[matAlternada.id].shift();
+            if (prox.a) agendarFollow(matAlternada, prox.a, d);
+          }
+          continue;
         }
+
+        const i = elig.findIndex(t => t.min <= rest);
+        if (i >= 0) {
+          const t = elig.splice(i, 1)[0];
+          colocar(t.mat, t.a.nome, t.a.id, t.status, t.k, t.min);
+          continue;
+        }
+
+        break;
+      }
       }
       return { mapa, fim };
     }
