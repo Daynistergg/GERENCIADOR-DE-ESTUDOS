@@ -4969,12 +4969,10 @@ function diasSemanaDomSab(dataRefISO) {
         conteudoInicial = String(notaSalva.texto).replace(/\n/g, "<br>");
       } else if (metaObj && (metaObj.cadernoHtml || metaObj.anotacaoCaderno)) {
         conteudoInicial = metaObj.cadernoHtml || String(metaObj.anotacaoCaderno).replace(/\n/g, "<br>");
-      } else if (assunto) {
-        conteudoInicial = `<p><strong>Assunto:</strong> ${esc(assunto)}</p><p><br></p>`;
       }
 
       if (editorEl) editorEl.innerHTML = conteudoInicial;
-      if (statusEl) statusEl.textContent = assunto ? `Assunto: ${assunto}` : "";
+      if (statusEl) statusEl.textContent = "";
 
       if (modalEl) {
         modalEl.classList.add("aberto");
