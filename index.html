@@ -1028,6 +1028,71 @@
       font-size: 0.82rem;
       color: #475569;
     }
+    .tutory-toast-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.45);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+      z-index: 10000;
+    }
+    .tutory-toast-backdrop.aberto {
+      display: flex;
+    }
+    .tutory-toast-box {
+      width: 100%;
+      max-width: 440px;
+      background: #ffffff;
+      color: #1e293b;
+      border-radius: 6px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+      padding: 28px 24px 22px;
+      text-align: center;
+    }
+    .tutory-toast-check {
+      width: 66px;
+      height: 66px;
+      margin: 0 auto 16px;
+      border-radius: 50%;
+      border: 3px solid #86efac;
+      color: #4ade80;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2.1rem;
+      line-height: 1;
+      font-weight: 700;
+    }
+    .tutory-toast-titulo {
+      margin: 0 0 8px;
+      font-size: 1.55rem;
+      font-weight: 600;
+      color: #334155;
+    }
+    .tutory-toast-sub {
+      margin: 0 0 22px;
+      font-size: 0.95rem;
+      color: #64748b;
+    }
+    .tutory-toast-rodape {
+      display: flex;
+      justify-content: flex-end;
+    }
+    .tutory-toast-btn-ok {
+      background: #0f5c9c;
+      color: #ffffff;
+      border: none;
+      border-radius: 4px;
+      padding: 8px 18px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tutory-toast-btn-ok:hover {
+      background: #0c4a7d;
+    }
   </style>
 </head>
 <body data-accent="royal">
@@ -5157,6 +5222,29 @@ function diasSemanaDomSab(dataRefISO) {
           if (typeof abaAtiva !== "undefined" && abaAtiva === "cadernos" && typeof render === "function") {
             render();
           }
+          const toastModal = document.getElementById("modalCadernoAtualizadoTutory");
+          const btnOkToast = document.getElementById("btnOkCadernoAtualizadoTutory");
+
+          const fecharToast = () => {
+            if (toastModal) {
+              toastModal.classList.remove("aberto");
+              toastModal.setAttribute("aria-hidden", "true");
+            }
+            fecharModalCadernoTutory();
+            if (typeof abaAtiva !== "undefined" && abaAtiva === "cadernos" && typeof render === "function") {
+              render();
+            }
+          };
+
+          if (btnOkToast && btnOkToast.dataset.bound !== "1") {
+            btnOkToast.dataset.bound = "1";
+            btnOkToast.addEventListener("click", fecharToast);
+          }
+
+          if (toastModal) {
+            toastModal.classList.add("aberto");
+            toastModal.setAttribute("aria-hidden", "false");
+          }
           if (statusEl) statusEl.textContent = "Anotação salva com sucesso.";
         });
       }
@@ -5439,6 +5527,16 @@ function diasSemanaDomSab(dataRefISO) {
       <div class="tutory-caderno-rodape">
         <span id="cadernoModalStatus" class="tutory-caderno-status"></span>
         <button type="button" id="btnSalvarCadernoTutory" class="tutory-caderno-btn-salvar">Salvar</button>
+      </div>
+    </div>
+  </div>
+  <div id="modalCadernoAtualizadoTutory" class="tutory-toast-backdrop" aria-hidden="true">
+    <div class="tutory-toast-box" role="dialog" aria-modal="true" aria-labelledby="cadernoToastTitulo">
+      <div class="tutory-toast-check" aria-hidden="true">&#10003;</div>
+      <h4 id="cadernoToastTitulo" class="tutory-toast-titulo">Caderno Atualizado</h4>
+      <p class="tutory-toast-sub">Seu caderno foi atualizado</p>
+      <div class="tutory-toast-rodape">
+        <button type="button" id="btnOkCadernoAtualizadoTutory" class="tutory-toast-btn-ok">OK</button>
       </div>
     </div>
   </div>
