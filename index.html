@@ -4,6 +4,80 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Painel de Estudos · Tutory</title>
+  .tutory-caderno-aviso {
+      border-left: 4px solid #2563eb;
+      background: rgba(37, 99, 235, 0.08);
+      border-radius: 8px;
+      padding: 14px 18px;
+      margin: 14px 0 6px;
+    }
+    .tutory-caderno-aviso strong {
+      display: block;
+      margin-bottom: 4px;
+      font-size: 0.95rem;
+    }
+    .tutory-caderno-aviso p {
+      margin: 0;
+      font-size: 0.88rem;
+      line-height: 1.5;
+      color: var(--texto-2);
+    }
+    .tutory-disc-lista {
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+      margin-top: 14px;
+    }
+    .tutory-disc-item {
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--borda);
+    }
+    .tutory-disc-item:last-child {
+      border-bottom: none;
+      padding-bottom: 4px;
+    }
+    .tutory-disc-titulo {
+      margin: 0 0 4px;
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--texto);
+    }
+    .tutory-disc-meta {
+      margin: 0 0 10px;
+      font-size: 0.84rem;
+      color: var(--texto-2);
+    }
+    .tutory-disc-acoes {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .tutory-btn-ver {
+      background: #2563eb;
+      color: #ffffff;
+      border: none;
+      border-radius: 6px;
+      padding: 7px 14px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tutory-btn-ver:hover {
+      background: #1d4ed8;
+    }
+    .tutory-btn-baixar {
+      background: #0d9488;
+      color: #ffffff;
+      border: none;
+      border-radius: 6px;
+      padding: 7px 14px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tutory-btn-baixar:hover {
+      background: #0f766e;
+    }
   <style>
     :root {
       --primaria: #2037a5;
@@ -4512,20 +4586,172 @@ function diasSemanaDomSab(dataRefISO) {
       `;
     }
 
+    function obterCadernosPorDisciplina() {
+      const mapa = new Map();
+
+      const garantirEntrada = (nomeDisc) => {
+        const limpo = String(nomeDisc || "").trim() || "Geral";
+        if (!mapa.has(limpo)) {
+          mapa.set(limpo, {
+            disciplina: limpo,
+            partes: [],
+            htmlPartes: [],
+            ids: []
+          });
+        }
+        return mapa.get(limpo);
+      };
+
+      if (typeof DATA === "object" && DATA) {
+        if (Array.isArray(DATA.materias)) {
+          DATA.materias.forEach((m) => {
+            if (m && m.ativa !== false && m.nome) {
+              garantirEntrada(m.nome);
+            }
+          });
+        }
+
+        if (Array.isArray(DATA.cadernos)) {
+          DATA.cadernos.forEach((nota) => {
+            if (!nota) return;
+            const disc = nota.disciplina || nota.disc || nota.materia || "Geral";
+            const entrada = garantirEntrada(disc);
+            if (nota.id) entrada.ids.push(nota.id);
+
+            const txt = String(nota.texto || "").trim();
+            const tit = String(nota.titulo || "").trim();
+            if (txt) {
+              entrada.partes.push(tit ? `${tit}\n${txt}` : txt);
+            } else if (tit) {
+              entrada.partes.push(tit);
+            }
+
+            if (nota.html && String(nota.html).trim()) {
+              entrada.htmlPartes.push(String(nota.html).trim());
+            } else if (txt) {
+              const blocoTexto = tit ? `<strong>${esc(tit)}</strong><br>${esc(txt).replace(/\n/g, "<br>")}` : esc(txt).replace(/\n/g, "<br>");
+              entrada.htmlPartes.push(`<p>${blocoTexto}</p>`);
+            }
+          });
+        }
+
+        if (DATA.agenda && typeof DATA.agenda === "object") {
+          Object.keys(DATA.agenda).forEach((dtISO) => {
+            const lista = DATA.agenda[dtISO] || [];
+            lista.forEach((item) => {
+              if (!item) return;
+              const notaMeta = String(item.anotacaoCaderno || "").trim();
+              const htmlMeta = String(item.cadernoHtml || "").trim();
+              if (!notaMeta && !htmlMeta) return;
+              const disc = item.disc || item.disciplina || item.materia || "Geral";
+              const entrada = garantirEntrada(disc);
+              const cab = item.ass || item.assunto || "";
+              if (notaMeta) {
+                entrada.partes.push(cab ? `${cab}\n${notaMeta}` : notaMeta);
+              }
+              if (htmlMeta) {
+                entrada.htmlPartes.push(htmlMeta);
+              } else if (notaMeta) {
+                const blocoMeta = cab ? `<strong>${esc(cab)}</strong><br>${esc(notaMeta).replace(/\n/g, "<br>")}` : esc(notaMeta).replace(/\n/g, "<br>");
+                entrada.htmlPartes.push(`<p>${blocoMeta}</p>`);
+              }
+            });
+          });
+        }
+      }
+
+      return Array.from(mapa.values()).map((d) => {
+        const textoConsolidado = d.partes.join("\n\n");
+        const htmlConsolidado = d.htmlPartes.length
+          ? d.htmlPartes.join("<hr>")
+          : (textoConsolidado ? `<p>${esc(textoConsolidado).replace(/\n/g, "<br>")}</p>` : "");
+        return {
+          disciplina: d.disciplina,
+          texto: textoConsolidado,
+          html: htmlConsolidado,
+          totalCaracteres: textoConsolidado.length
+        };
+      });
+    }
+
     function renderCadernos(box) {
+      if (!box) return;
+      const cadernosDisc = obterCadernosPorDisciplina();
+
       box.innerHTML = `
         <div class="card">
-          <h2><span>Cadernos</span></h2>
-          <form id="formCad" class="form-grid">
-            <div class="field"><label>Título</label><input type="text" id="cadTit" required /></div>
-            <div class="field"><label>Disciplina</label><input type="text" id="cadDisc" required /></div>
-            <div class="field" style="grid-column:1/-1;"><label>Anotações</label><textarea id="cadTxt" required></textarea></div>
-            <div style="grid-column:1/-1;"><button class="btn btn-primario" type="submit">Salvar Nota</button></div>
-          </form>
+          <h2 style="margin:0 0 4px;">Cadernos</h2>
+          <p class="sub-nota" style="margin:0;">Consulte seus cadernos de anotações por disciplina</p>
+          <div class="tutory-caderno-aviso">
+            <strong>Suas Anotações</strong>
+            <p>Os cadernos de anotações são feitos por matéria e permitem que você registre pontos importantes, lembretes dentre outras informações. Use os cadernos como auxílio, mas não deixe de manter seu próprio caderno ou documentos Word com outros materiais de estudo.</p>
+          </div>
         </div>
-        <div class="grid-2">${DATA.cadernos.map((c, i) => `<div class="card"><div style="display:flex;justify-content:space-between;align-items:center;"><span class="chip chip-prim">${esc(c.materia)}</span><button class="btn btn-ghost btn-sm" onclick="delItem('cadernos',${i})">✕</button></div><h3 style="margin:8px 0 6px;">${esc(c.titulo)}</h3><p class="sub-nota" style="white-space:pre-line;">${esc(c.texto)}</p></div>`).join("")}</div>
+
+        <div class="card">
+          <h2 style="margin:0 0 8px;">Suas Disciplinas</h2>
+          <div class="tutory-disc-lista">
+            ${cadernosDisc.length ? cadernosDisc.map((c) => `
+              <div class="tutory-disc-item">
+                <h3 class="tutory-disc-titulo">Caderno de ${esc(c.disciplina)}</h3>
+                <p class="tutory-disc-meta">Esse caderno tem ${Number(c.totalCaracteres || 0)} caractere(s)</p>
+                <div class="tutory-disc-acoes">
+                  <button type="button" class="tutory-btn-ver" data-disc-ver="${esc(c.disciplina)}">ver caderno</button>
+                  <button type="button" class="tutory-btn-baixar" data-disc-baixar="${esc(c.disciplina)}">baixar caderno</button>
+                </div>
+              </div>
+            `).join("") : `<p class="sub-nota">Nenhuma disciplina encontrada ainda.</p>`}
+          </div>
+        </div>
       `;
-      $("formCad").addEventListener("submit", (ev) => { ev.preventDefault(); DATA.cadernos.unshift({ id: "c_" + Date.now(), titulo: $("cadTit").value.trim(), materia: $("cadDisc").value.trim(), texto: $("cadTxt").value.trim() }); salvar(); render(); });
+
+      box.querySelectorAll("[data-disc-ver]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const disc = btn.getAttribute("data-disc-ver") || "";
+          const atual = obterCadernosPorDisciplina().find((x) => x.disciplina === disc);
+          if (typeof garantirEventosCadernoTutory === "function") garantirEventosCadernoTutory();
+
+          cadernoModalContexto = {
+            metaId: "",
+            dateISO: "",
+            metaObj: null,
+            disciplina: disc,
+            assunto: "",
+            modoDisciplina: true
+          };
+
+          const tituloEl = document.getElementById("cadernoModalTitulo");
+          const editorEl = document.getElementById("cadernoModalEditor");
+          const statusEl = document.getElementById("cadernoModalStatus");
+          const modalEl = document.getElementById("modalCadernoTutory");
+
+          if (tituloEl) tituloEl.textContent = `Caderno de ${disc}`;
+          if (editorEl) editorEl.innerHTML = (atual && atual.html) ? atual.html : "";
+          if (statusEl) statusEl.textContent = "";
+          if (modalEl) {
+            modalEl.classList.add("aberto");
+            modalEl.setAttribute("aria-hidden", "false");
+          }
+          if (editorEl) setTimeout(() => editorEl.focus(), 30);
+        });
+      });
+
+      box.querySelectorAll("[data-disc-baixar]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const disc = btn.getAttribute("data-disc-baixar") || "Disciplina";
+          const atual = obterCadernosPorDisciplina().find((x) => x.disciplina === disc);
+          const conteudo = (atual && atual.texto) ? atual.texto : "";
+          const blob = new Blob([`Caderno de ${disc}\n\n${conteudo}`], { type: "text/plain;charset=utf-8" });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `Caderno de ${disc}.txt`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+        });
+      });
     }
 
     function renderReferencias(box) {
@@ -4927,6 +5153,9 @@ function diasSemanaDomSab(dataRefISO) {
           }
 
           if (typeof salvar === "function") salvar();
+          if (typeof abaAtiva !== "undefined" && abaAtiva === "cadernos" && typeof render === "function") {
+            render();
+          }
           if (statusEl) statusEl.textContent = "Anotação salva com sucesso.";
         });
       }
