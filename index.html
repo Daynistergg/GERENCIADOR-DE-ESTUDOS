@@ -2473,7 +2473,12 @@ function diasSemanaDomSab(dataRefISO) {
         box.innerHTML = `<div class="card"><h2><span>⏸ Plano Pausado</span></h2><p class="sub-nota">As metas diárias estão pausadas no momento.</p></div>`;
         return;
       }
-      const diaISO = DATA.diaSelecionadoISO || hojeISO();
+      const hojeStr = hojeISO();
+      const pendentesAntigos = todosItensAgenda()
+        .filter(x => !x.feito && x.date && x.date < hojeStr)
+        .map(x => x.date)
+        .sort();
+      const diaISO = DATA.diaSelecionadoISO || pendentesAntigos[0] || hojeStr;
       const ehHoje = diaISO === hojeISO();
       const amanhaISO = addDiasISO(diaISO, 1);
       const lista = DATA.agenda[diaISO] || [];
