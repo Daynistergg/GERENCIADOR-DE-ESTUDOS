@@ -2478,8 +2478,8 @@ function diasSemanaDomSab(dataRefISO) {
         .filter(x => !x.feito && x.date && x.date < hojeStr)
         .map(x => x.date)
         .sort();
-      const diaISO = DATA.diaSelecionadoISO || pendentesAntigos[0] || hojeStr;
-      const ehHoje = diaISO === hojeISO();
+      const diaISO = pendentesAntigos[0] || DATA.diaSelecionadoISO || hojeStr;
+      const ehHoje = diaISO === hojeStr;
       const amanhaISO = addDiasISO(diaISO, 1);
       const lista = DATA.agenda[diaISO] || [];
       const feitas = lista.filter(x => x.feito).length;
