@@ -2036,16 +2036,6 @@
 
         break;
       }
-
-        const i = elig.findIndex(t => t.min <= rest);
-        if (i >= 0) {
-          const t = elig.splice(i, 1)[0];
-          colocar(t.mat, t.a.nome, t.a.id, t.status, t.k, t.min);
-          continue;
-        }
-
-        break;
-      }
       }
       return { mapa, fim };
     }
