@@ -483,23 +483,31 @@
     }
     .bloco-aula:hover { transform: translateY(-2px); box-shadow: 0 6px 14px rgba(0, 0, 0, 0.18); }
     .bloco-aula.editavel-destaque { outline: 3px dashed #ffffff; outline-offset: -4px; }
-    .bloco-aula.st-Estudo { background: var(--c-estudo); }
+    .bloco-aula.st-Estudo { background: var(--c-estudo); color: #ffffff; }
     .bloco-aula.st-Revisao { background: var(--c-revisao); color: #141b2d; }
-    .bloco-aula.st-Cumprido { background: var(--c-cumprido); }
-    .bloco-aula.st-Resumo { background: var(--c-resumo); }
-    .bloco-aula.st-Exercicio { background: var(--c-exercicio); }
-    .bloco-aula.st-Atrasado { background: var(--c-atrasado); }
+    .bloco-aula.st-Cumprido { background: var(--c-cumprido); color: #ffffff; }
+    .bloco-aula.st-Resumo { background: var(--c-resumo); color: #ffffff; }
+    .bloco-aula.st-Exercicio { background: var(--c-exercicio); color: #ffffff; }
+    .bloco-aula.st-Atrasado { background: var(--c-atrasado); color: #ffffff; }
 
-    .bloco-aula strong { font-size: 0.78rem; line-height: 1.25; display: block; }
-    .bloco-ass { font-size: 0.7rem; opacity: 0.95; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-    .bloco-tipo { font-size: 0.68rem; font-weight: 700; opacity: 0.92; margin-top: 2px; display: block; }
-    .pill-mins { align-self: flex-start; background: rgba(0, 0, 0, 0.24); color: #fff; font-size: 0.68rem; font-weight: 700; padding: 2px 8px; border-radius: 999px; }
+    .bloco-aula.st-Revisao .sub-nota,
+    .bloco-aula.st-Revisao .bloco-ass,
+    .bloco-aula.st-Revisao .bloco-tipo { color: #141b2d; opacity: 0.92; }
 
-    .slot-vazio {
-      border: 1.5px dashed var(--borda);
-      border-radius: 9px;
-      min-height: 92px;
-      background: rgba(148, 163, 184, 0.05);
+    .bloco-aula:not(.st-Revisao) .sub-nota,
+    .bloco-aula:not(.st-Revisao) .bloco-ass,
+    .bloco-aula:not(.st-Revisao) .bloco-tipo { color: #ffffff; opacity: 0.95; }
+
+    .bloco-aula .chip {
+      background: rgba(0, 0, 0, 0.24);
+      color: #ffffff;
+      border-color: transparent;
+    }
+
+    .bloco-aula.st-Revisao .chip {
+      background: rgba(20, 27, 45, 0.14);
+      color: #141b2d;
+      border-color: transparent;
     }
 
     .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; align-items: end; }
@@ -2367,12 +2375,16 @@
       const lista = !!DATA.perfil.cronogramaLista;
 
       const cardSemana = (it, dtISO) => {
-   const st = statusEfetivo(it, dtISO);
-   const ehHoje = dtISO === hoje;
-   const cliqueHoje = ehHoje ? ` cursor:pointer;" onclick="irParaMetasDoDia('${esc(dtISO)}')"` : ` cursor:default;"`;
-   const clsHoje = ehHoje ? ` vg-bloco-hoje` : ``;
-   return `<div class="bloco-aula st-${esc(st)}${clsHoje}" style="min-height:0;gap:6px;${cliqueHoje}><div><strong>${esc(it.disc || "")}</strong></div>${it.assunto ? `<div class="sub-nota">${esc(it.assunto)}</div>` : ``}${Number(it.min || 0) ? `<div><span class="chip chip-prim">${Number(it.min || 0)} min(s)</span></div>` : ``}</div>`;
- };
+        const stBase = statusEfetivo(it, dtISO);
+        const cumprido = Boolean(it.feito) || stBase === "Cumprido";
+        const atrasado = !cumprido && dtISO < hoje;
+        const st = cumprido ? "Cumprido" : atrasado ? "Atrasado" : stBase;
+        const ehHoje = dtISO === hoje;
+        const cliqueHoje = ehHoje ? `cursor:pointer;" onclick="irParaMetasDoDia('${esc(dtISO)}')"` : `cursor:default;"`;
+        const clsHoje = ehHoje ? ` vg-bloco-hoje` : ``;
+        const txtAssunto = it.assunto || it.ass || "";
+        return `<div class="bloco-aula st-${esc(st)}${clsHoje}" style="min-height:0;gap:6px;${cliqueHoje}"><div><strong>${esc(it.disc || "")}</strong></div>${txtAssunto ? `<div class="sub-nota">${esc(txtAssunto)}</div>` : ``}${Number(it.min || 0) ? `<div><span class="chip">${Number(it.min || 0)} min(s)</span></div>` : ``}</div>`;
+      };
 
       box.innerHTML = `
         <div class="tutory-hero-grid">
