@@ -2172,9 +2172,9 @@
 
     function atualizarHeader() {
       const headerPainel = $("headerPainel");
-      if (headerPainel) {
-        headerPainel.style.display = abaAtiva === "panorama" ? "" : "none";
-      }
+    if (headerPainel) {
+      headerPainel.style.display = "";
+    }
 
       const xp = Number(DATA.perfil.xp || 0);
       const nivel = calcularNivel(xp);
