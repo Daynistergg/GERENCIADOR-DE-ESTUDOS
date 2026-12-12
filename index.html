@@ -2542,7 +2542,6 @@ function diasSemanaDomSab(dataRefISO) {
             <p class="sub-nota" style="margin:2px 0 0;">Oi, <strong>${esc(primeiroNomeEstudante())}</strong>. ${DATA.perfil.dataTermino ? `Continue cumprindo as suas metas para terminar seus estudos no dia <strong>${esc(DATA.perfil.dataTermino)}</strong>` : ""}</p>
           </div>
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            ${!ehHoje ? `<button class="btn btn-ghost btn-sm" onclick="abrirDiaMetas('${hojeISO()}')">← Voltar para hoje</button>` : ""}
           </div>
         </div>
 
