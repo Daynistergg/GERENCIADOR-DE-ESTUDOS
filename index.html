@@ -2132,29 +2132,40 @@
       salvar();
     }
 
-    $("btnExportar").addEventListener("click", () => {
-      const a = document.createElement("a");
-      a.href = URL.createObjectURL(new Blob([JSON.stringify(DATA, null, 2)], { type: "application/json" }));
-      a.download = `painel-estudos-${hojeISO()}.json`;
-      a.click();
-    });
-    $("btnImportar").addEventListener("click", () => $("arqImportar").click());
-    $("arqImportar").addEventListener("change", e => {
-      const f = e.target.files[0];
-      if (!f) return;
-      f.text().then(t => {
-        try {
-          const p = JSON.parse(t);
-          if (!p.perfil || !p.materias) throw new Error();
-          DATA = normalizarObjetoDados(p);
-          salvar();
-          render();
-          mostrarToast("Backup importado e salvo na nuvem!");
-        } catch (_) {
-          mostrarToast("Arquivo de backup inválido.");
-        }
+    const btnExportarEl = $("btnExportar");
+    if (btnExportarEl) {
+      btnExportarEl.addEventListener("click", () => {
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(new Blob([JSON.stringify(DATA, null, 2)], { type: "application/json" }));
+        a.download = `painel-estudos-${hojeISO()}.json`;
+        a.click();
       });
-    });
+    }
+
+    const btnImportarEl = $("btnImportar");
+    const arqImportarEl = $("arqImportar");
+    if (btnImportarEl && arqImportarEl) {
+      btnImportarEl.addEventListener("click", () => arqImportarEl.click());
+    }
+
+    if (arqImportarEl) {
+      arqImportarEl.addEventListener("change", e => {
+        const f = e.target.files[0];
+        if (!f) return;
+        f.text().then(t => {
+          try {
+            const p = JSON.parse(t);
+            if (!p.perfil || !p.materias) throw new Error();
+            DATA = normalizarObjetoDados(p);
+            salvar();
+            render();
+            mostrarToast("Backup importado e salvo na nuvem!");
+          } catch (_) {
+            mostrarToast("Arquivo de backup inválido.");
+          }
+        });
+      });
+    }
 
     const barra = (t, p, s) => `<div style="margin-bottom:10px;"><div style="display:flex;justify-content:space-between;font-size:.8rem;font-weight:600;"><span>${esc(t)}</span><span>${esc(s)}</span></div><div class="track" style="height:7px;margin-top:4px;"><div class="fill" style="width:${Math.min(100, Math.max(0, p))}%"></div></div></div>`;
     const vazioMsg = t => `<p class="sub-nota" style="margin:0;">${t}</p>`;
