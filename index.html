@@ -2472,7 +2472,7 @@
           <div class="${lista ? "" : "semana-scroll"}"><div style="${lista ? "display:flex;flex-direction:column;gap:14px;" : "display:grid;grid-template-columns:repeat(7,minmax(150px,1fr));gap:10px;min-width:1060px;"}">
             ${datasCron.map(dtISO => {
               const itens = DATA.agenda[dtISO] || [];
-              return `<div style="display:flex;flex-direction:column;gap:8px;"><div class="dia-head" ${dtISO === hoje ? 'style="outline:2px solid var(--primaria);outline-offset:2px;"' : ""}><span class="dia-nome">${esc(isoParaBR(dtISO).slice(0, 5))}</span><span class="dia-data">${esc(NOMES_DIAS[parseISO(dtISO).getDay()])}</span></div>${itens.map(it => cardSemana(it, dtISO)).join("") || `<div class="slot-vazio" style="min-height:44px;"></div>`}</div>`;
+              return `<div style="display:flex;flex-direction:column;gap:8px;"><div class="dia-head" ${dtISO === hoje ? 'style="outline:2px solid var(--primaria);outline-offset:2px;"' : ""}><span class="dia-nome">${esc(isoParaBR(dtISO).slice(0, 5))}</span><span class="dia-data">${esc(NOMES_DIAS[parseISO(dtISO).getDay()])}</span></div>${itens.map(it => cardSemana(it, dtISO)).join("")}</div>`;
             }).join("")}
           </div></div>
         </div>
